@@ -3,7 +3,7 @@ using BenchmarkDotNet.Attributes;
 namespace Passium.Benchmarks;
 
 /// <summary>
-/// Measures the time and memory of <see cref="PasswordToolkit.MeasureStrength(ReadOnlySpan{char})"/> on ordinary and
+/// Measures the time and memory of <see cref="PasswordToolkit.MeasureStrength(ReadOnlySpan{char}, ReadOnlySpan{string})"/> on ordinary and
 /// adversarial passwords.
 /// </summary>
 [MemoryDiagnoser]

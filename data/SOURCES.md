@@ -50,8 +50,8 @@ listed with its terms in the package's `NOTICE.md` and `THIRD_PARTY_LICENSES.md`
 
 ## Generated artifacts
 
-| Artifact | Produced by | SHA-256 |
-| -------- | ----------- | ------- |
-| `src/Passium/Data/zxcvbn.bin` | `Passium.DataBuilder zxcvbn` (388 dictionaries of the 24 language packages, 7 keyboard graphs) | `9287e40fb0b2c42ac27fdedb5031a3a1e63e226348603ef9950a7a43e0d1db99` |
-| `src/Passium/Internal/Data/EmbeddedResourceDigests.cs` | `Passium.DataBuilder digests` | compiled copy of the digest above |
-| `tests/Passium.Tests/Vectors/zxcvbn-ts-4.3.0-vectors.json` | `tools/parity/generate-vectors.mjs` (4,000 generated plus curated and adversarial vectors, seed 20261207) | depends on the reference year |
+| Artifact                                                   | Produced by                                                                                                                           | SHA-256                                                            |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `src/Passium/Data/zxcvbn.bin`                              | `Passium.DataBuilder zxcvbn` (388 dictionaries of the 24 language packages, 7 keyboard graphs)                                        | `9287e40fb0b2c42ac27fdedb5031a3a1e63e226348603ef9950a7a43e0d1db99` |
+| `src/Passium/Internal/Data/EmbeddedResourceDigests.cs`     | `Passium.DataBuilder digests`                                                                                                         | compiled copy of the digest above                                  |
+| `tests/Passium.Tests/Vectors/zxcvbn-ts-4.3.0-vectors.json` | `tools/parity/generate-vectors.mjs` (4,000 generated plus curated and adversarial vectors, seed 20261207, about 30% with user inputs) | depends on the reference year                                      |

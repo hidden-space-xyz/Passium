@@ -36,9 +36,10 @@ internal sealed partial class ZxcvbnEngine
 
     internal static IReadOnlyList<(char Letter, string[] Substitutions)> L33tSubstitutionTable => L33tTable;
 
-    private void DictionaryMatch(ReadOnlySpan<char> lower, List<ZxcvbnMatch> output) => CollectDictionaryMatches(lower, reversed: false, output);
+    private void DictionaryMatch(ReadOnlySpan<char> lower, AnalysisContext context, List<ZxcvbnMatch> output) =>
+        CollectDictionaryMatches(lower, context, reversed: false, output);
 
-    private void ReverseDictionaryMatch(ReadOnlySpan<char> lower, List<ZxcvbnMatch> output)
+    private void ReverseDictionaryMatch(ReadOnlySpan<char> lower, AnalysisContext context, List<ZxcvbnMatch> output)
     {
         int n = lower.Length;
         using var buffer = new SensitiveBuffer<char>(n);
@@ -53,53 +54,89 @@ internal sealed partial class ZxcvbnEngine
             write += length;
         }
 
-        CollectDictionaryMatches(reversed, reversed: true, output);
+        CollectDictionaryMatches(reversed, context, reversed: true, output);
     }
 
-    private void CollectDictionaryMatches(ReadOnlySpan<char> lower, bool reversed, List<ZxcvbnMatch> output)
+    private void CollectDictionaryMatches(ReadOnlySpan<char> lower, AnalysisContext context, bool reversed, List<ZxcvbnMatch> output)
     {
         WordIndex words = _data.Words;
+        WordIndex? userInputs = context.UserInputs?.Words;
         int n = lower.Length;
         for (int i = 0; i < n; i++)
         {
             WordRange range = words.All;
+            WordRange userRange = userInputs?.All ?? default;
             for (int j = i; j < n; j++)
             {
-                if (!words.Narrow(ref range, lower[j]))
+                if (!range.IsEmpty)
+                {
+                    _ = words.Narrow(ref range, lower[j]);
+                }
+
+                if (!userRange.IsEmpty)
+                {
+                    _ = userInputs!.Narrow(ref userRange, lower[j]);
+                }
+
+                if (range.IsEmpty && userRange.IsEmpty)
                 {
                     break;
                 }
 
                 int word = words.ExactWord(range);
-                if (word >= 0)
+                int userWord = userInputs?.ExactWord(userRange) ?? -1;
+                if (word >= 0 || userWord >= 0)
                 {
-                    AddDictionaryHits(word, reversed ? n - 1 - j : i, reversed ? n - 1 - i : j, reversed, null, output);
+                    AddDictionaryHits(word, userWord, context, reversed ? n - 1 - j : i, reversed ? n - 1 - i : j, reversed, null, output);
                 }
             }
         }
     }
 
-    private void AddDictionaryHits(int word, int i, int j, bool reversed, IReadOnlyList<L33tSubstitution>? substitutions, List<ZxcvbnMatch> output)
+    private void AddDictionaryHits(
+        int word,
+        int userWord,
+        AnalysisContext context,
+        int i,
+        int j,
+        bool reversed,
+        IReadOnlyList<L33tSubstitution>? substitutions,
+        List<ZxcvbnMatch> output)
     {
-        WordIndex words = _data.Words;
-        int end = words.GetHitEnd(word);
-        for (int hit = words.GetHitStart(word); hit < end; hit++)
+        if (word >= 0)
         {
+            WordIndex words = _data.Words;
+            int end = words.GetHitEnd(word);
+            for (int hit = words.GetHitStart(word); hit < end; hit++)
+            {
+                AddHit(words.GetHitDictionary(hit), words.GetHitRank(hit));
+            }
+        }
+
+        if (userWord >= 0)
+        {
+            WordIndex userInputs = context.UserInputs!.Words;
+            AddHit(_data.UserInputsDictionary, userInputs.GetHitRank(userInputs.GetHitStart(userWord)));
+        }
+
+        void AddHit(int dictionary, int rank) =>
             output.Add(new ZxcvbnMatch(ZxcvbnPattern.Dictionary, i, j)
             {
                 Word = word,
-                DictionaryIndex = words.GetHitDictionary(hit),
-                Rank = words.GetHitRank(hit),
+                UserInputWord = userWord,
+                DictionaryIndex = dictionary,
+                Rank = rank,
                 Reversed = reversed,
                 L33t = substitutions is not null,
                 Substitutions = substitutions ?? [],
             });
-        }
     }
 
-    private void L33tMatch(ReadOnlySpan<char> password, ReadOnlySpan<char> lower, List<ZxcvbnMatch> output)
+    private static int Identity(int word, int userWord) => word >= 0 ? word : -(userWord + 2);
+
+    private void L33tMatch(ReadOnlySpan<char> password, ReadOnlySpan<char> lower, AnalysisContext context, List<ZxcvbnMatch> output)
     {
-        var walk = new L33tWalk(this, password, lower, output);
+        var walk = new L33tWalk(this, password, lower, context, output);
         walk.Run();
     }
 
@@ -202,7 +239,7 @@ internal sealed partial class ZxcvbnEngine
     private static ZxcvbnMatch CreateWordSequence(List<ZxcvbnMatch> words, int start, int last)
     {
         int count = last - start + 1;
-        int[] wordIds = new int[count];
+        var components = new ZxcvbnMatch[count];
         var gaps = new WordSequenceGap[count - 1];
         bool ascending = true;
         var counts = new Dictionary<int, int>();
@@ -211,7 +248,7 @@ internal sealed partial class ZxcvbnEngine
         for (int k = 0; k < count; k++)
         {
             ZxcvbnMatch word = words[start + k];
-            wordIds[k] = word.Word;
+            components[k] = word;
             if (k > 0)
             {
                 ZxcvbnMatch previous = words[start + k - 1];
@@ -230,7 +267,7 @@ internal sealed partial class ZxcvbnEngine
 
         return new ZxcvbnMatch(ZxcvbnPattern.WordSequence, words[start].I, words[last].J)
         {
-            Words = wordIds,
+            Components = components,
             Gaps = gaps,
             Ascending = ascending,
             DictionaryIndex = mostCommon,
@@ -285,14 +322,17 @@ internal sealed partial class ZxcvbnEngine
     private ref struct L33tWalk
     {
         private readonly ZxcvbnEngine _engine;
+        private readonly AnalysisContext _context;
         private readonly WordIndex _words;
+        private readonly WordIndex? _userInputs;
         private readonly ReadOnlySpan<char> _password;
         private readonly ReadOnlySpan<char> _lower;
         private readonly List<ZxcvbnMatch> _output;
         private readonly List<L33tEntry>[] _substitutionsAt;
         private readonly WordRange[] _ranges;
+        private readonly WordRange[] _userRanges;
         private readonly List<(int Position, char Letter, string Substitution)> _changes;
-        private readonly HashSet<(int I, int J, int Word)> _seenWords;
+        private readonly HashSet<(int I, int J, int Identity)> _seenWords;
         private readonly int _lastSubstitution;
         private long _narrowCount;
         private long _narrowLimit;
@@ -300,15 +340,23 @@ internal sealed partial class ZxcvbnEngine
         private int _start;
         private bool _stopped;
 
-        public L33tWalk(ZxcvbnEngine engine, ReadOnlySpan<char> password, ReadOnlySpan<char> lower, List<ZxcvbnMatch> output)
+        public L33tWalk(
+            ZxcvbnEngine engine,
+            ReadOnlySpan<char> password,
+            ReadOnlySpan<char> lower,
+            AnalysisContext context,
+            List<ZxcvbnMatch> output)
         {
             _engine = engine;
+            _context = context;
             _words = engine._data.Words;
+            _userInputs = context.UserInputs?.Words;
             _password = password;
             _lower = lower;
             _output = output;
             _substitutionsAt = new List<L33tEntry>[password.Length];
             _ranges = new WordRange[password.Length + 2];
+            _userRanges = new WordRange[password.Length + 2];
             _changes = [];
             _seenWords = [];
             _lastSubstitution = -1;
@@ -394,6 +442,7 @@ internal sealed partial class ZxcvbnEngine
         {
             _start = start;
             _ranges[0] = _words.All;
+            _userRanges[0] = _userInputs?.All ?? default;
             _narrowLimit = Math.Min(_narrowCount + share, L33tNarrowBudget);
             _stopped = false;
             Walk(start, 0);
@@ -414,12 +463,20 @@ internal sealed partial class ZxcvbnEngine
         private bool Narrow(int depth, char c)
         {
             _ranges[depth + 1] = _ranges[depth];
+            _userRanges[depth + 1] = _userRanges[depth];
             if (!_ranges[depth + 1].IsEmpty)
             {
                 _narrowCount++;
+                _ = _words.Narrow(ref _ranges[depth + 1], c);
             }
 
-            return _words.Narrow(ref _ranges[depth + 1], c);
+            if (!_userRanges[depth + 1].IsEmpty)
+            {
+                _narrowCount++;
+                _ = _userInputs!.Narrow(ref _userRanges[depth + 1], c);
+            }
+
+            return !_ranges[depth + 1].IsEmpty || !_userRanges[depth + 1].IsEmpty;
         }
 
         private void Walk(int position, int depth)
@@ -456,20 +513,22 @@ internal sealed partial class ZxcvbnEngine
         private void Emit(int position, int depth)
         {
             int word = _words.ExactWord(_ranges[depth]);
-            if (word < 0)
+            int userWord = _userInputs?.ExactWord(_userRanges[depth]) ?? -1;
+            if (word < 0 && userWord < 0)
             {
                 return;
             }
 
             int i = _start;
             int j = position - 1;
-            if (!_seenWords.Add((i, j, word)))
+            if (!_seenWords.Add((i, j, Identity(word, userWord))))
             {
                 return;
             }
 
             ReadOnlySpan<char> token = _password[i..(j + 1)];
-            if (_words.EqualsWord(word, _lower[i..(j + 1)]) || JsText.CountCodePoints(token) <= 1)
+            bool sameAsToken = word >= 0 ? _words.EqualsWord(word, _lower[i..(j + 1)]) : _userInputs!.EqualsWord(userWord, _lower[i..(j + 1)]);
+            if (sameAsToken || JsText.CountCodePoints(token) <= 1)
             {
                 return;
             }
@@ -484,7 +543,7 @@ internal sealed partial class ZxcvbnEngine
                 }
             }
 
-            _engine.AddDictionaryHits(word, i, j, reversed: false, substitutions, _output);
+            _engine.AddDictionaryHits(word, userWord, _context, i, j, reversed: false, substitutions, _output);
         }
     }
 }

@@ -6,6 +6,8 @@ internal sealed class ZxcvbnData
 {
     private static readonly Lazy<ZxcvbnData> SharedInstance = new(LoadEmbedded, LazyThreadSafetyMode.ExecutionAndPublication);
 
+    public const string UserInputsName = "userInputs";
+
     private static readonly string[] WordSequenceNames =
     [
         "cardinalNumbers",
@@ -22,6 +24,7 @@ internal sealed class ZxcvbnData
         "planets",
         "zodiacSigns",
         "chineseZodiac",
+        UserInputsName,
     ];
 
     private readonly bool[] _isDiceware;
@@ -32,14 +35,15 @@ internal sealed class ZxcvbnData
         DictionaryNames = dictionaryNames;
         Words = words;
         Graphs = graphs;
-        _isDiceware = new bool[dictionaryNames.Count];
-        _isWordSequence = new bool[dictionaryNames.Count];
-        for (int d = 0; d < dictionaryNames.Count; d++)
+        _isDiceware = new bool[dictionaryNames.Count + 1];
+        _isWordSequence = new bool[dictionaryNames.Count + 1];
+        for (int d = 0; d <= dictionaryNames.Count; d++)
         {
-            _isDiceware[d] = IsDictionaryNamed(dictionaryNames[d], "diceware");
+            string dictionaryName = GetDictionaryName(d);
+            _isDiceware[d] = IsDictionaryNamed(dictionaryName, "diceware");
             foreach (string name in WordSequenceNames)
             {
-                _isWordSequence[d] |= IsDictionaryNamed(dictionaryNames[d], name);
+                _isWordSequence[d] |= IsDictionaryNamed(dictionaryName, name);
             }
         }
     }
@@ -52,6 +56,8 @@ internal sealed class ZxcvbnData
 
     public IReadOnlyList<AdjacencyGraph> Graphs { get; }
 
+    public int UserInputsDictionary => DictionaryNames.Count;
+
     public static ZxcvbnData Create(ZxcvbnRawData raw)
     {
         ArgumentNullException.ThrowIfNull(raw);
@@ -63,6 +69,8 @@ internal sealed class ZxcvbnData
 
         return new ZxcvbnData(raw.DictionaryNames, raw.Words, graphs);
     }
+
+    public string GetDictionaryName(int dictionary) => dictionary == UserInputsDictionary ? UserInputsName : DictionaryNames[dictionary];
 
     public bool IsDiceware(int dictionary) => _isDiceware[dictionary];
 

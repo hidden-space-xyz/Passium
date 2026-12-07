@@ -1,7 +1,7 @@
 namespace Passium;
 
 /// <summary>
-/// Result of <see cref="PasswordToolkit.MeasureStrength(ReadOnlySpan{char})"/>. The default value
+/// Result of <see cref="PasswordToolkit.MeasureStrength(ReadOnlySpan{char}, ReadOnlySpan{string})"/>. The default value
 /// is <see cref="PasswordStrength.VeryWeak"/> with 0 bits, so an uninitialized result never reads as strong.
 /// </summary>
 public readonly record struct PasswordStrengthResult

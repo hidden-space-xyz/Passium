@@ -22,6 +22,7 @@ public sealed class ZxcvbnParityTests
     {
         Assert.True(Root.GetProperty("vectors").GetArrayLength() >= 4000);
         Assert.Equal(PasswordToolkit.MaxLength, Root.GetProperty("maxLength").GetInt32());
+        Assert.Equal(PasswordToolkit.MaxUserInputs, Root.GetProperty("maxUserInputs").GetInt32());
     }
 
     [Fact]
@@ -54,12 +55,14 @@ public sealed class ZxcvbnParityTests
         foreach (JsonElement vector in vectors.EnumerateArray())
         {
             string password = vector.GetProperty("password").GetString()!;
-            ZxcvbnAnalysis actual = engine.Analyze(password, referenceYear);
+            string[] inputs = [.. vector.GetProperty("userInputs").EnumerateArray().Select(e => e.GetString()!)];
+            using UserInputIndex userInputs = UserInputIndex.Create(string.Concat(inputs), [.. inputs.Select(input => input.Length)]);
+            ZxcvbnAnalysis actual = engine.Analyze(password, referenceYear, userInputs);
             var errors = new List<string>();
             CompareNumber(errors, "guesses", vector.GetProperty("guesses").GetDouble(), actual.Guesses);
             CompareNumber(errors, "guessesLog10", vector.GetProperty("guessesLog10").GetDouble(), actual.GuessesLog10);
             CompareExact(errors, "score", vector.GetProperty("score").GetInt32(), (int)actual.Score);
-            CompareSequence(errors, vector.GetProperty("sequence"), actual.Sequence, password);
+            CompareSequence(errors, vector.GetProperty("sequence"), actual.Sequence, password, userInputs);
             if (errors.Count > 0)
             {
                 failures.Add($"{JsonSerializer.Serialize(password)}: {string.Join("; ", errors.Take(6))}");
@@ -75,7 +78,7 @@ public sealed class ZxcvbnParityTests
         _ => pattern.ToString().ToLowerInvariant(),
     };
 
-    private static void CompareSequence(List<string> errors, JsonElement expected, IReadOnlyList<ZxcvbnMatch> actual, string password)
+    private static void CompareSequence(List<string> errors, JsonElement expected, IReadOnlyList<ZxcvbnMatch> actual, string password, UserInputIndex userInputs)
     {
         int expectedCount = expected.GetArrayLength();
         if (expectedCount != actual.Count)
@@ -89,12 +92,12 @@ public sealed class ZxcvbnParityTests
         int k = 0;
         foreach (JsonElement e in expected.EnumerateArray())
         {
-            CompareMatch(errors, $"sequence[{k}]", e, actual[k], password);
+            CompareMatch(errors, $"sequence[{k}]", e, actual[k], password, userInputs);
             k++;
         }
     }
 
-    private static void CompareMatch(List<string> errors, string path, JsonElement e, ZxcvbnMatch a, string password)
+    private static void CompareMatch(List<string> errors, string path, JsonElement e, ZxcvbnMatch a, string password, UserInputIndex userInputs)
     {
         ZxcvbnData data = ZxcvbnData.Shared;
         string pattern = e.GetProperty("pattern").GetString()!;
@@ -107,9 +110,9 @@ public sealed class ZxcvbnParityTests
         switch (pattern)
         {
             case "dictionary":
-                CompareExact(errors, path + ".matchedWord", e.GetProperty("matchedWord").GetString(), data.Words.GetWord(a.Word));
+                CompareExact(errors, path + ".matchedWord", e.GetProperty("matchedWord").GetString(), MatchedWord(a, userInputs));
                 CompareExact(errors, path + ".rank", e.GetProperty("rank").GetInt32(), a.Rank);
-                CompareExact(errors, path + ".dictionaryName", e.GetProperty("dictionaryName").GetString(), data.DictionaryNames[a.DictionaryIndex]);
+                CompareExact(errors, path + ".dictionaryName", e.GetProperty("dictionaryName").GetString(), data.GetDictionaryName(a.DictionaryIndex));
                 CompareExact(errors, path + ".reversed", e.GetProperty("reversed").GetBoolean(), a.Reversed);
                 CompareExact(errors, path + ".l33t", e.GetProperty("l33t").GetBoolean(), a.L33t);
                 CompareNumber(errors, path + ".baseGuesses", e.GetProperty("baseGuesses").GetDouble(), a.BaseGuesses);
@@ -143,9 +146,9 @@ public sealed class ZxcvbnParityTests
                 CompareExact(errors, path + ".day", e.GetProperty("day").GetInt32(), a.Day);
                 break;
             case "wordSequence":
-                CompareExact(errors, path + ".words", string.Join('|', e.GetProperty("words").EnumerateArray().Select(w => w.GetString())), string.Join('|', a.Words.Select(data.Words.GetWord)));
-                CompareExact(errors, path + ".wordCount", e.GetProperty("wordCount").GetInt32(), a.Words.Count);
-                CompareExact(errors, path + ".dictionaryName", e.GetProperty("dictionaryName").GetString(), data.DictionaryNames[a.DictionaryIndex]);
+                CompareExact(errors, path + ".words", string.Join('|', e.GetProperty("words").EnumerateArray().Select(w => w.GetString())), string.Join('|', a.Components.Select(c => MatchedWord(c, userInputs))));
+                CompareExact(errors, path + ".wordCount", e.GetProperty("wordCount").GetInt32(), a.Components.Count);
+                CompareExact(errors, path + ".dictionaryName", e.GetProperty("dictionaryName").GetString(), data.GetDictionaryName(a.DictionaryIndex));
                 CompareExact(errors, path + ".ascending", e.GetProperty("ascending").GetBoolean(), a.Ascending);
                 CompareExact(errors, path + ".separators", string.Join('|', e.GetProperty("separators").EnumerateArray().Select(s => s.GetString())), string.Join('|', a.Gaps.Select(g => password.Substring(g.Start, g.Length))));
                 break;
@@ -153,6 +156,9 @@ public sealed class ZxcvbnParityTests
                 break;
         }
     }
+
+    private static string MatchedWord(ZxcvbnMatch match, UserInputIndex userInputs) =>
+        match.Word >= 0 ? ZxcvbnData.Shared.Words.GetWord(match.Word) : userInputs.Words.GetWord(match.UserInputWord);
 
     private static void CompareExact<T>(List<string> errors, string path, T expected, T actual)
     {

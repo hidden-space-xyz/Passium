@@ -5,7 +5,7 @@ using Passium.Internal.Zxcvbn;
 namespace Passium.Tests;
 
 /// <summary>
-/// Unit tests for <see cref="PasswordToolkit.MeasureStrength(ReadOnlySpan{char})"/>: grades and entropy, Unicode and
+/// Unit tests for <see cref="PasswordToolkit.MeasureStrength(ReadOnlySpan{char}, ReadOnlySpan{string})"/>: grades and entropy, Unicode and
 /// keyboard-layout forms, input limits and result secrecy.
 /// </summary>
 public sealed class StrengthTests

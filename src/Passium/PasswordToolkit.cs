@@ -21,21 +21,37 @@ public static class PasswordToolkit
     /// </summary>
     public const int MaxLength = 256;
 
+    /// <summary>
+    /// Maximum number of user inputs <see cref="MeasureStrength(ReadOnlySpan{char}, ReadOnlySpan{string})"/> accepts, each at
+    /// most <see cref="MaxLength"/> characters. It bounds the work of one measurement.
+    /// </summary>
+    public const int MaxUserInputs = 16;
+
     /// <summary>Minimum length of a generated password: the shortest password NIST SP 800-63B-4 permits.</summary>
     public const int MinGeneratedLength = 8;
 
     /// <summary>
     /// Measures the strength of a password offline with the zxcvbn-ts 4.3.0 estimator and every language package:
     /// dictionary words and names of 23 languages, keyboard walks, repeats, sequences, dates, separators, word sequences
-    /// and l33t. The password is normalized to NFC, and its NFKC form, that form without Latin diacritics and the QWERTY
-    /// transliteration of Cyrillic and Greek letters are measured too, keeping the weakest result.
+    /// and l33t. Context-specific words, such as the
+    /// user's name, username or email address and the name of the service, can be passed as user inputs: a password
+    /// built from them is rated as easy to guess. The password and the user inputs are normalized to NFC, and their NFKC
+    /// form, that form without Latin diacritics and the QWERTY transliteration of Cyrillic and Greek letters are measured
+    /// too, keeping the weakest result.
     /// </summary>
     /// <param name="password">The password, at most <see cref="MaxLength"/> characters.</param>
+    /// <param name="userInputs">
+    /// Up to <see cref="MaxUserInputs"/> context-specific words, each at most <see cref="MaxLength"/> characters, the
+    /// most likely first. They are compared without regard to case and never stored.
+    /// </param>
     /// <returns>The strength grade and the estimated entropy in bits.</returns>
-    /// <exception cref="ArgumentException">The password is longer than <see cref="MaxLength"/> or is not well-formed UTF-16.</exception>
+    /// <exception cref="ArgumentException">
+    /// The password or a user input is longer than <see cref="MaxLength"/> or is not well-formed UTF-16, a user input is
+    /// <see langword="null"/>, or there are more than <see cref="MaxUserInputs"/> user inputs.
+    /// </exception>
     /// <exception cref="InvalidDataException">The embedded dictionaries failed their integrity check.</exception>
-    public static PasswordStrengthResult MeasureStrength(ReadOnlySpan<char> password) =>
-        MeasureStrength(password, TimeProvider.System.GetUtcNow().Year);
+    public static PasswordStrengthResult MeasureStrength(ReadOnlySpan<char> password, params ReadOnlySpan<string> userInputs) =>
+        MeasureStrength(password, userInputs, TimeProvider.System.GetUtcNow().Year);
 
     /// <summary>
     /// Checks whether a password appears in the Have I Been Pwned Pwned Passwords corpus using the k-anonymity range
@@ -81,10 +97,14 @@ public static class PasswordToolkit
         return PasswordGenerator.Generate(length, characterSets);
     }
 
-    internal static PasswordStrengthResult MeasureStrength(ReadOnlySpan<char> password, int referenceYear)
+    internal static PasswordStrengthResult MeasureStrength(ReadOnlySpan<char> password, int referenceYear) =>
+        MeasureStrength(password, [], referenceYear);
+
+    internal static PasswordStrengthResult MeasureStrength(ReadOnlySpan<char> password, ReadOnlySpan<string> userInputs, int referenceYear)
     {
         EnsureValid(password);
-        return StrengthAnalyzer.Measure(password, referenceYear);
+        EnsureValidUserInputs(userInputs);
+        return StrengthAnalyzer.Measure(password, userInputs, referenceYear);
     }
 
     private static void EnsureValid(ReadOnlySpan<char> password)
@@ -97,6 +117,32 @@ public static class PasswordToolkit
         if (!PasswordText.IsWellFormedUtf16(password))
         {
             throw new ArgumentException("The password is not well-formed UTF-16.", nameof(password));
+        }
+    }
+
+    private static void EnsureValidUserInputs(ReadOnlySpan<string> userInputs)
+    {
+        if (userInputs.Length > MaxUserInputs)
+        {
+            throw new ArgumentException($"At most {MaxUserInputs} user inputs are accepted.", nameof(userInputs));
+        }
+
+        foreach (string input in userInputs)
+        {
+            if (input is null)
+            {
+                throw new ArgumentException("A user input is null.", nameof(userInputs));
+            }
+
+            if (input.Length > MaxLength)
+            {
+                throw new ArgumentException($"A user input exceeds the maximum length of {MaxLength} characters.", nameof(userInputs));
+            }
+
+            if (!PasswordText.IsWellFormedUtf16(input))
+            {
+                throw new ArgumentException("A user input is not well-formed UTF-16.", nameof(userInputs));
+            }
         }
     }
 }

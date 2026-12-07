@@ -50,6 +50,8 @@ internal sealed class ZxcvbnMatch
 
     public int Word { get; init; } = -1;
 
+    public int UserInputWord { get; init; } = -1;
+
     public int DictionaryIndex { get; init; }
 
     public int Rank { get; init; }
@@ -90,7 +92,7 @@ internal sealed class ZxcvbnMatch
 
     public int Day { get; init; }
 
-    public IReadOnlyList<int> Words { get; init; } = [];
+    public IReadOnlyList<ZxcvbnMatch> Components { get; init; } = [];
 
     public IReadOnlyList<WordSequenceGap> Gaps { get; init; } = [];
 

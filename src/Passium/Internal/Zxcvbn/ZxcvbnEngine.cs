@@ -16,9 +16,9 @@ internal sealed partial class ZxcvbnEngine
         _data = data;
     }
 
-    public ZxcvbnAnalysis Analyze(ReadOnlySpan<char> password, int referenceYear)
+    public ZxcvbnAnalysis Analyze(ReadOnlySpan<char> password, int referenceYear, UserInputIndex? userInputs = null)
     {
-        var context = new AnalysisContext(referenceYear);
+        var context = new AnalysisContext(referenceYear, userInputs);
         List<ZxcvbnMatch> matches = Omnimatch(password, context);
         ScoredSequence scored = MostGuessableMatchSequence(password, matches, context, excludeAdditive: false);
         return new ZxcvbnAnalysis(scored.Guesses, ZxcvbnMath.Log10(scored.Guesses), ZxcvbnMath.GuessesToScore(scored.Guesses), scored.Sequence);
@@ -31,9 +31,9 @@ internal sealed partial class ZxcvbnEngine
         {
             JsText.ToLowerSameLength(password, lower.Span);
             DateMatch(password, context.ReferenceYear, matches);
-            DictionaryMatch(lower.Span, matches);
-            L33tMatch(password, lower.Span, matches);
-            ReverseDictionaryMatch(lower.Span, matches);
+            DictionaryMatch(lower.Span, context, matches);
+            L33tMatch(password, lower.Span, context, matches);
+            ReverseDictionaryMatch(lower.Span, context, matches);
         }
 
         RegexMatch(password, matches);
@@ -47,11 +47,14 @@ internal sealed partial class ZxcvbnEngine
 
     internal sealed class AnalysisContext
     {
-        public AnalysisContext(int referenceYear)
+        public AnalysisContext(int referenceYear, UserInputIndex? userInputs = null)
         {
             ReferenceYear = referenceYear;
+            UserInputs = userInputs;
         }
 
         public int ReferenceYear { get; }
+
+        public UserInputIndex? UserInputs { get; }
     }
 }

@@ -7,6 +7,7 @@ export const LANGUAGES = [
 ];
 
 export const MAX_LENGTH = 256;
+export const MAX_USER_INPUTS = 16;
 
 export function loadZxcvbnTs(modulesDir) {
   const require = createRequire(join(resolve(modulesDir), 'package.json'));

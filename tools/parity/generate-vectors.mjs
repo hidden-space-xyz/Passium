@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { loadZxcvbnTs, MAX_LENGTH } from './zxcvbn-ts.mjs';
+import { loadZxcvbnTs, MAX_LENGTH, MAX_USER_INPUTS } from './zxcvbn-ts.mjs';
 
 const [, , modulesDir, outFile, countArg, seedArg] = process.argv;
 if (!modulesDir || !outFile) {
@@ -11,7 +11,7 @@ if (!modulesDir || !outFile) {
 const { core, dictionary, graphs, versions } = loadZxcvbnTs(modulesDir);
 const referenceYear = new Date().getFullYear();
 const zxcvbn = new core.ZxcvbnFactory({ dictionary, graphs, maxLength: MAX_LENGTH });
-const l33tTable = new core.Options().l33tTable;
+const { l33tTable } = zxcvbn.options;
 const generatedCount = Number.parseInt(countArg ?? '4000', 10);
 const seed = Number.parseInt(seedArg ?? '20261207', 10);
 const ch = (...codes) => String.fromCodePoint(...codes);
@@ -238,6 +238,24 @@ const curated = [
   'password'.repeat(MAX_LENGTH / 8), ch(0x1f600).repeat(MAX_LENGTH / 2), 'p@$$w0rd'.repeat(20), 'correct horse battery staple '.repeat(5),
 ];
 
+const curatedWithInputs = [
+  ['Maria1985!', ['María', 'García']], ['garcia.maria', ['maria', 'garcia']], ['acme2024', ['Acme Corp', 'acme']],
+  ['jsmith', ['jsmith@example.com', 'jsmith', 'John', 'Smith']], ['j5m1th', ['jsmith']], ['htimsj', ['jsmith']],
+  ['jsmith2jsmith2', ['jsmith']], ['johnSmith', ['john', 'smith']],
+  ['john-smith-acme', ['john', 'smith', 'acme']], ['password', ['password']], ['p4ssw0rd', ['p4ssw0rd']],
+  ['xQ9#zz', ['', 'xq9#zz']], ['dupdup', ['dup', 'x', 'dup']], ['İstanbul34', ['İSTANBUL']],
+  [ch(0x1f600) + 'kitty' + ch(0x1f600), [ch(0x1f600) + 'kitty']], ['correcthorse', ['correct horse']],
+  ['Tr0ub4dor&3', ['troubador']], ['sebastian', ['sebastián']], ['zxcvbnmqwe', ['zxcvbnm']], ['acmeacmeacme', ['acme']],
+  ['4cm3', ['acme']], ['emca', ['acme']], ['ACME', ['acme']], ['xk7#q', ['XK7#Q']],
+  ['onetwothree', ['one', 'two', 'three']], ['mydogmax', ['max', 'dog']],
+  ['a', ['a']], ['ab', ['a', 'b']], ['hunter2', ['hunter', '2']], ['n1c0l4s', ['nicolas', 'Nicolás']],
+  ['user@example.com', ['user@example.com']], ['example', ['user@example.com']],
+  ['x'.repeat(40), Array.from({ length: MAX_USER_INPUTS }, (_, k) => 'x'.repeat(k + 30))],
+  ['L' + 'o'.repeat(MAX_LENGTH - 1), ['l' + 'o'.repeat(MAX_LENGTH - 2), 'L' + 'o'.repeat(MAX_LENGTH - 1)]],
+  ['1'.repeat(MAX_LENGTH), ['i'.repeat(MAX_LENGTH), 'l'.repeat(MAX_LENGTH), 'il'.repeat(MAX_LENGTH / 2), 'li'.repeat(MAX_LENGTH / 2)]],
+  ['1!|'.repeat(80), ['il!'.repeat(80), 'lil'.repeat(80), 'iii'.repeat(80), 'lll'.repeat(80), 'ili'.repeat(80), 'lli'.repeat(80)]],
+];
+
 function serializeMatch(m) {
   const o = { pattern: m.pattern, i: m.i, j: m.j, token: m.token, guesses: m.guesses, guessesLog10: m.guessesLog10 };
   switch (m.pattern) {
@@ -285,12 +303,15 @@ const vectors = [];
 const seen = new Set();
 let skipped = 0;
 
-function addVector(password) {
-  if (seen.has(password) || password.length > MAX_LENGTH || !password.isWellFormed()) return;
-  seen.add(password);
-  const r = zxcvbn.check(password);
+function addVector(password, userInputs = []) {
+  const key = JSON.stringify([password, userInputs]);
+  if (seen.has(key) || password.length > MAX_LENGTH || !password.isWellFormed()) return;
+  if (userInputs.length > MAX_USER_INPUTS || userInputs.some((input) => input.length > MAX_LENGTH || !input.isWellFormed())) return;
+  seen.add(key);
+  const r = zxcvbn.check(password, userInputs);
   const vector = {
     password,
+    userInputs,
     guesses: r.guesses,
     guessesLog10: r.guessesLog10,
     score: r.score,
@@ -314,16 +335,42 @@ function l33tNoise(length, pool = allL33tCharacters) {
   return s.slice(0, length);
 }
 
+function slice(password) {
+  const characters = Array.from(password);
+  const length = Math.min(characters.length, int(2, 8));
+  const start = int(0, characters.length - length);
+  return characters.slice(start, start + length).join('');
+}
+
+function userInputsFor(password) {
+  const inputs = [];
+  const count = int(1, 4);
+  for (let k = 0; k < count; k++) {
+    const r = random();
+    if (r < 0.5) inputs.push(slice(password));
+    else if (r < 0.65) inputs.push(slice(password).toUpperCase());
+    else if (r < 0.85) inputs.push(word());
+    else if (r < 0.95) inputs.push(randomChars());
+    else inputs.push('');
+  }
+  return inputs;
+}
+
 for (const password of curated) addVector(password);
+for (const [password, userInputs] of curatedWithInputs) addVector(password, userInputs);
 for (const length of [24, 48, 96, 128, 160, 192, MAX_LENGTH, MAX_LENGTH]) addVector(l33tNoise(length));
 for (const length of [64, 128, 192, MAX_LENGTH, MAX_LENGTH]) addVector(l33tNoise(length, ambiguousL33tCharacters));
-for (let k = 0; k < generatedCount; k++) addVector(generatePassword());
+for (let k = 0; k < generatedCount; k++) {
+  const password = generatePassword();
+  addVector(password, chance(0.3) ? userInputsFor(password) : []);
+}
 
 mkdirSync(dirname(resolve(outFile)), { recursive: true });
 writeFileSync(outFile, JSON.stringify({
   versions,
   referenceYear,
   maxLength: MAX_LENGTH,
+  maxUserInputs: MAX_USER_INPUTS,
   seed,
   skippedNonFinite: skipped,
   l33tTable,

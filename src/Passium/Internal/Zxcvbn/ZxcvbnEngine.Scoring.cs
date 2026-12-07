@@ -257,7 +257,7 @@ internal sealed partial class ZxcvbnEngine
 
     private static double WordSequenceGuesses(ZxcvbnMatch match, ReadOnlySpan<char> password)
     {
-        int wordCount = match.Words.Count;
+        int wordCount = match.Components.Count;
         double baseGuesses = ZxcvbnMath.Factorial(wordCount);
         double lengthPenalty = Math.Pow(2, wordCount - 2);
         return baseGuesses * lengthPenalty * SeparatorVariations(match.Gaps, password);

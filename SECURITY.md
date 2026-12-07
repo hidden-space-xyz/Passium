@@ -25,12 +25,14 @@ Applications remain responsible for:
    and throws `InvalidDataException` if it has been altered.
 2. Pass passwords as a `ReadOnlySpan<char>` over an array you zero afterwards, or a `SecurePassword`, rather than a
    `string`.
-3. Call `CheckBreachAsync` only when the password is submitted, and treat `BreachStatus.Unavailable` as a failure:
+3. Pass the context-specific words you know to `MeasureStrength` as user inputs: the user's name, username and email
+   address and the name of your service.
+4. Call `CheckBreachAsync` only when the password is submitted, and treat `BreachStatus.Unavailable` as a failure:
    accept only `NotBreached`.
-4. Apply NFC normalization before hashing the password for storage, so that the checked and the stored strings match.
-5. Generate passwords with at least 15 characters when they are the only factor, and dispose the `SecurePassword` as
+5. Apply NFC normalization before hashing the password for storage, so that the checked and the stored strings match.
+6. Generate passwords with at least 15 characters when they are the only factor, and dispose the `SecurePassword` as
    soon as the password has been delivered.
-6. Treat strength estimates as one control among several: enforce MFA where required by your assurance level.
+7. Treat strength estimates as one control among several: enforce MFA where required by your assurance level.
 
 ## Design assurances
 
@@ -39,7 +41,7 @@ Applications remain responsible for:
   the entropy estimate and `SecurePassword.ToString()` returns the type name.
 - No trace context or baggage forwarded to the breach service.
 - Embedded data verified with SHA-256 against digests compiled into the assembly (constant-time comparison).
-- Bounded CPU and memory per call (at most 256 UTF-16 code units per analysed form, no regular expressions on
+- Bounded CPU and memory per call (at most 256 UTF-16 code units per analysed form and 16 user inputs, no regular expressions on
   input).
 - Fail-closed results: any breach check failure and the default `BreachStatus` are `Unavailable`; the default
   `PasswordStrengthResult` is `VeryWeak`.
