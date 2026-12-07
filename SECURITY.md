@@ -40,8 +40,8 @@ Applications remain responsible for:
   the entropy estimate and `SecurePassword.ToString()` returns the type name.
 - No trace context or baggage forwarded to the breach service.
 - Embedded data verified with SHA-256 against digests compiled into the assembly (constant-time comparison).
-- Bounded CPU and memory per call (at most 512 UTF-16 code units, zxcvbn limited to the first 128, no regular
-  expressions on input).
+- Bounded CPU and memory per call (at most 512 UTF-16 code units per analysed form, no regular expressions on
+  input).
 - Fail-closed results: any breach check failure and the default `BreachStatus` are `Unavailable`; the default
   `PasswordStrengthResult` is `VeryWeak`.
 - Generated passwords come from `RandomNumberGenerator` with unbiased rejection sampling and are zeroed on disposal.

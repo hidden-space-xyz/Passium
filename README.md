@@ -127,7 +127,7 @@ Every asset carries a signed build provenance attestation:
 | **Memory hygiene**          | Internal copies of the password (normalized forms, UTF-8 bytes, SHA-1 digests, random bytes) live in pinned arrays zeroed with `CryptographicOperations.ZeroMemory`        |
 | **Generated passwords**     | `RandomNumberGenerator` (the operating system CSPRNG), rejection sampling without modulo bias, delivered in a `SecurePassword` that is zeroed on `Dispose` or finalization |
 | **Embedded data integrity** | Dictionaries and the Markov model are checked in constant time against SHA-256 digests compiled into the assembly; a mismatch throws `InvalidDataException`                |
-| **Bounded work**            | Inputs above 512 UTF-16 code units are rejected, zxcvbn analyses at most the first 128, and no regular expressions run on untrusted input                                  |
+| **Bounded work**            | Inputs above 512 UTF-16 code units are rejected, forms that NFKC expands are cut at 512, and no regular expressions run on untrusted input                                 |
 | **Fail closed**             | Any breach check failure is `BreachStatus.Unavailable`, which is also the default value; a default `PasswordStrengthResult` is `VeryWeak` with 0 bits                      |
 | **Breach check transport**  | Padded k-anonymity requests over HTTPS with TLS 1.2/1.3 and revocation checks, without redirects, cookies or trace headers, limited to 1 MiB and 5 seconds                 |
 

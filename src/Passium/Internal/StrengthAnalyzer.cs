@@ -9,8 +9,6 @@ internal readonly record struct GuessEstimate(double Guesses, double Log2Guesses
 
 internal static class StrengthAnalyzer
 {
-    public const int MaxZxcvbnLength = 128;
-
     private static readonly Lazy<ZxcvbnEngine> Engine = new(
         static () => new ZxcvbnEngine(ZxcvbnData.Shared, RecentYearPattern.Extended),
         LazyThreadSafetyMode.ExecutionAndPublication);
@@ -71,7 +69,7 @@ internal static class StrengthAnalyzer
 
     private static GuessEstimate EstimateZxcvbn(ReadOnlySpan<char> text, int referenceYear)
     {
-        ReadOnlySpan<char> analyzed = text[..PasswordText.AnalysisLength(text, MaxZxcvbnLength)];
+        ReadOnlySpan<char> analyzed = text[..PasswordText.AnalysisLength(text, PasswordToolkit.MaxLength)];
         ZxcvbnAnalysis analysis = Engine.Value.Analyze(analyzed, null, referenceYear);
         return new GuessEstimate(analysis.Guesses, Math.Log2(analysis.Guesses));
     }

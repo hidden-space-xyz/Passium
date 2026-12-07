@@ -1,5 +1,6 @@
 using Passium.Internal;
 using Passium.Internal.Markov;
+using Passium.Internal.Text;
 using Passium.Internal.Zxcvbn;
 
 namespace Passium.Tests;
@@ -158,21 +159,37 @@ public sealed class StrengthTests
     }
 
     [Fact]
-    internal void ZxcvbnAnalysesAPrefixWhileMarkovReadsTheWholePassword()
+    internal void BothEstimatorsReadTheWholePassword()
     {
-        string password = string.Concat(Enumerable.Repeat("Zq9!vR2#", 40));
+        string password = string.Concat(Enumerable.Repeat("Zq9!vR2#", PasswordToolkit.MaxLength / 8));
+        string prefix = password[..128];
 
-        Assert.Equal(Measure(password[..StrengthAnalyzer.MaxZxcvbnLength], AnalysisMethod.Zxcvbn), Measure(password, AnalysisMethod.Zxcvbn));
-        Assert.True(Measure(password, AnalysisMethod.Markov).EntropyBits > Measure(password[..StrengthAnalyzer.MaxZxcvbnLength], AnalysisMethod.Markov).EntropyBits);
+        Assert.True(Measure(password, AnalysisMethod.Zxcvbn).EntropyBits > Measure(prefix, AnalysisMethod.Zxcvbn).EntropyBits);
+        Assert.True(Measure(password, AnalysisMethod.Markov).EntropyBits > Measure(prefix, AnalysisMethod.Markov).EntropyBits);
+        Assert.True(Measure(password, AnalysisMethod.Both).EntropyBits > Measure(prefix, AnalysisMethod.Both).EntropyBits);
+    }
+
+    [Fact]
+    internal void FormsExpandedBeyondTheLimitAreMeasuredOnTheirFirst512Characters()
+    {
+        string ligatures = new((char)0xFDFA, PasswordToolkit.MaxLength);
+
+        foreach (AnalysisMethod method in Enum.GetValues<AnalysisMethod>())
+        {
+            PasswordStrengthResult result = Measure(ligatures, method);
+            Assert.True(result.EntropyBits > 0, method.ToString());
+        }
     }
 
     [Fact]
     internal void TruncationNeverSplitsSurrogatePairs()
     {
-        string prefix = new('a', StrengthAnalyzer.MaxZxcvbnLength - 1);
-        string password = prefix + char.ConvertFromUtf32(0x1F511) + "tail";
+        string key = char.ConvertFromUtf32(0x1F511);
 
-        Assert.Equal(Measure(prefix, AnalysisMethod.Zxcvbn), Measure(password, AnalysisMethod.Zxcvbn));
+        Assert.Equal(2, PasswordText.AnalysisLength("aa" + key, 3));
+        Assert.Equal(4, PasswordText.AnalysisLength("aa" + key, 4));
+        Assert.Equal(3, PasswordText.AnalysisLength("abc", 5));
+        Assert.Equal(2, PasswordText.AnalysisLength("abcd", 2));
     }
 
     [Fact]

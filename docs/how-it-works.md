@@ -16,7 +16,7 @@ points, and the limit bounds CPU and memory per call.
 ## How the strength is computed
 
 1. The password is checked for well-formed UTF-16 and the length limit, then normalized to **NFC** (NIST SP 800-63B-4 section 3.1.1.2). Alternative forms are measured as well and the weakest result wins: the **NFKC** form (defeats full-width and other look-alike characters) and the **QWERTY transliteration** of Cyrillic and Greek letters (detects keyboard walks and common passwords typed with a Russian, Ukrainian or Greek layout, such as `пароль` = `gfhjkm`).
-2. **zxcvbn** finds the minimum-guess decomposition of the first 128 code units into patterns and estimates the number of guesses. Analysing a prefix bounds the cost of its dynamic programming search on adversarial input; at 128 characters even a highly repetitive password is far beyond `VeryStrong`.
+2. **zxcvbn** finds the minimum-guess decomposition of the whole password into patterns and estimates the number of guesses. Its search grows roughly with the square of the length, so 512 adversarial characters take milliseconds rather than microseconds (see [Performance](#performance)). A form that NFKC expands beyond 512 code units (a single ligature such as `U+FDFA` becomes 18 characters) is analysed on its first 512 code units; the other forms are always measured whole.
 3. The **Markov model** computes the probability of the whole password character by character (`-log2 P` bits) and converts it into a guess number with the Monte Carlo estimator of Dell'Amico and Filippone: the rank a password would have if an attacker enumerated the model's output in decreasing probability. The conversion is monotonic and never exceeds `1/P`.
 4. `AnalysisMethod.Both` (the default) keeps the **minimum** of both estimates; `Zxcvbn` and `Markov` use one estimator only.
 5. The grade uses the zxcvbn thresholds: `< 10^3` VeryWeak, `< 10^6` Weak, `< 10^8` Fair, `< 10^10` Strong, otherwise VeryStrong. `EntropyBits` is `log2` of the same guess estimate, so the two always agree.
@@ -86,7 +86,7 @@ as a span instead of a `string` that cannot be erased.
 | No composition rules                                                    | NIST 800-63B-4 3.1.1.2, ASVS 6.2.5         | Strength is estimated from guesses, never from character classes                                                |
 | Compare against common, expected or compromised passwords               | NIST 800-63B-4 3.1.1.2, ASVS 6.2.4, 6.2.12 | 93,855 built-in words (30,000 common passwords), the Markov model and the Have I Been Pwned breach check        |
 | Generate non-guessable values with a CSPRNG                             | ASVS 5.0 (Cryptography, Random Values)     | `Generate` uses `RandomNumberGenerator` with unbiased rejection sampling                                        |
-| Verify the entire password, no truncation                               | NIST 800-63B-4 3.1.1.2, ASVS 6.2.8         | Normalization, the Markov model and the breach check use the whole password; only zxcvbn is limited to a prefix |
+| Verify the entire password, no truncation                               | NIST 800-63B-4 3.1.1.2, ASVS 6.2.8         | Both estimators and the breach check use the whole password; only NFKC forms longer than 512 code units are cut |
 
 Minimum length rules, rate limiting, salted hashing with a memory-hard function, MFA and secure transport of the
 password remain the responsibility of the application.
@@ -98,14 +98,17 @@ hardware:
 
 | `MeasureStrength` password                  |  `Both` | `Zxcvbn` | `Markov` | Allocated (`Both`) |
 | ------------------------------------------- | ------: | -------: | -------: | -----------------: |
-| `password`                                  |  3.5 µs |   2.7 µs |  0.76 µs |             8.2 KB |
-| `P@ssw0rd2024!`                             |  7.9 µs |   6.8 µs |   1.1 µs |            17.2 KB |
-| `Gx7$Mq2!Zr9@Lk4#`                          |  7.1 µs |   6.0 µs |   1.2 µs |            13.2 KB |
-| 34-character passphrase                     | 27.7 µs |  24.3 µs |   2.5 µs |            34.2 KB |
-| 512 random characters                       |  149 µs |   115 µs |    31 µs |            68.5 KB |
-| 512 characters of `ab` (adversarial repeat) |  373 µs |   346 µs |    34 µs |             132 KB |
-| 512 dense dictionary words (adversarial)    |  884 µs |   841 µs |    35 µs |             379 KB |
-| 512 l33t symbols (adversarial worst case)   |  2.4 ms |   2.3 ms |    32 µs |             1.3 MB |
+| `password`                                  |  3.6 µs |   2.8 µs |  0.79 µs |             8.2 KB |
+| `P@ssw0rd2024!`                             |  8.0 µs |   6.7 µs |   1.1 µs |            17.2 KB |
+| `Gx7$Mq2!Zr9@Lk4#`                          |  7.0 µs |   5.8 µs |   1.2 µs |            13.2 KB |
+| 34-character passphrase                     | 26.0 µs |  23.7 µs |   2.5 µs |            34.2 KB |
+| 512 characters repeating a random 16-block  |  1.7 ms |   1.6 ms |    31 µs |             217 KB |
+| 512 characters of `ab` (adversarial repeat) |  4.5 ms |   4.5 ms |    34 µs |             505 KB |
+| 512 l33t symbols (adversarial)              |  7.2 ms |   7.1 ms |    31 µs |             1.5 MB |
+| 512 dense dictionary words (worst case)     | 15.4 ms |  14.9 ms |    35 µs |             1.6 MB |
+
+zxcvbn's cost grows roughly with the square of the length, so long adversarial inputs dominate. A password whose NFKC
+form or keyboard transliteration differs is measured once per form, up to three times in total.
 
 `Generate` takes 0.6 µs for 16 characters and 3.6 µs for 512 over `CharacterSets.All`, allocating only the
 `SecurePassword` and its pinned buffers.
