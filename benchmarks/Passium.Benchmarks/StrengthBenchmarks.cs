@@ -7,7 +7,7 @@ namespace Passium.Benchmarks;
 /// adversarial passwords.
 /// </summary>
 [MemoryDiagnoser]
-public class EvaluationBenchmarks
+public class StrengthBenchmarks
 {
     private static readonly Dictionary<string, string> Inputs = new(StringComparer.Ordinal)
     {

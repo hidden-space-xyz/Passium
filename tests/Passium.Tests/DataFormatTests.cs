@@ -156,6 +156,17 @@ public sealed class DataFormatTests
     }
 
     [Fact]
+    internal void ContainerRejectsForeignMagicAndKinds()
+    {
+        byte[] container = DataContainer.Pack("TEST"u8, Encoding.ASCII.GetBytes("passium"));
+        byte[] badMagic = (byte[])container.Clone();
+        badMagic[0] ^= 0xFF;
+
+        Assert.Throws<InvalidDataException>(() => DataContainer.Unpack(badMagic, "TEST"u8));
+        Assert.Throws<InvalidDataException>(() => DataContainer.Unpack(container, "ZXCV"u8));
+    }
+
+    [Fact]
     internal void ContainerRejectsDeclaredLengthsThatDoNotMatchThePayload()
     {
         byte[] payload = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat("passium-container", 200)));
@@ -190,6 +201,7 @@ public sealed class DataFormatTests
     internal void MissingOrMisdeclaredEmbeddedResourcesFailClosed()
     {
         Assert.Throws<InvalidDataException>(() => EmbeddedData.LoadVerifiedPayload("Passium.Data.missing.bin", EmbeddedResourceDigests.Zxcvbn, ZxcvbnDataFormat.Kind));
+        Assert.Throws<InvalidDataException>(() => EmbeddedData.LoadVerifiedPayload(EmbeddedData.ZxcvbnResourceName, new byte[EmbeddedResourceDigests.Zxcvbn.Length], ZxcvbnDataFormat.Kind));
         Assert.Throws<InvalidDataException>(() => EmbeddedData.LoadVerifiedPayload(EmbeddedData.ZxcvbnResourceName, EmbeddedResourceDigests.Zxcvbn[..31], ZxcvbnDataFormat.Kind));
         Assert.Throws<InvalidDataException>(() => EmbeddedData.LoadVerifiedPayload(EmbeddedData.ZxcvbnResourceName, [], ZxcvbnDataFormat.Kind));
         Assert.Throws<InvalidDataException>(() => EmbeddedData.LoadVerifiedPayload(EmbeddedData.ZxcvbnResourceName, EmbeddedResourceDigests.Zxcvbn, "TEST"u8));
@@ -413,7 +425,7 @@ public sealed class DataFormatTests
         }
 
         byte[] payload = writer.ToArray();
-        long allocated = AllocationProbe.BytesAllocatedBy(
+        long allocated = BytesAllocatedBy(
             () => Assert.Throws<InvalidDataException>(() => ZxcvbnDataFormat.Deserialize(payload)));
         Assert.True(allocated < 64 * 1024, $"{allocated} bytes were allocated before the payload was rejected.");
     }
@@ -456,6 +468,13 @@ public sealed class DataFormatTests
         Assert.Throws<ArgumentException>(() => ZxcvbnDataFormat.Serialize(new ZxcvbnRawData([], words, [])));
         Assert.Throws<ArgumentException>(() => ZxcvbnDataFormat.Serialize(new ZxcvbnRawData([string.Empty], words, [])));
         Assert.Throws<ArgumentException>(() => ZxcvbnDataFormat.Serialize(new ZxcvbnRawData([.. Enumerable.Range(0, WordIndex.MaxDictionaries + 1).Select(d => "d" + d)], WordIndex.Build([]), [])));
+    }
+
+    private static long BytesAllocatedBy(Action action)
+    {
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        action();
+        return GC.GetAllocatedBytesForCurrentThread() - before;
     }
 
     private static byte[] LoadZxcvbnPayload() =>

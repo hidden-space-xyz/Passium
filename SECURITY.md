@@ -48,5 +48,6 @@ Applications remain responsible for:
 - Generated passwords come from `RandomNumberGenerator` with unbiased rejection sampling and are zeroed on disposal.
 - Built with the recommended .NET code analyzers and every security analyzer (`AnalysisLevel=10-recommended`,
   `AnalysisLevelSecurity=10-all`), warnings as errors, nullable reference types and no unsafe code.
-- Scanned by CodeQL with the extended security and quality queries on every push to `develop` and `master`.
+- Scanned by CodeQL with the extended security and quality queries on every push to `develop` and `master` that
+  changes the code or the build.
 - Released packages carry a signed SLSA build provenance attestation (`gh attestation verify`).

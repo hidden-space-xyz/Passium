@@ -1,13 +1,14 @@
 # GitHub Actions workflow
 
-Passium ships through a single gated flow that ends in a NuGet package attached to a GitHub Release:
+Passium ships through a single gated flow that ends in a NuGet package published to GitHub Packages and attached
+to a GitHub Release:
 
 ```text
 push to master
   -> Release build, tests, >= 95% library coverage and formatting
   -> Conventional Commits version resolution
   -> NuGet package and symbol package with build provenance
-  -> tag and GitHub Release
+  -> GitHub Packages, tag and GitHub Release
 ```
 
 The entry point is [`ci.yml`](ci.yml). It is the only workflow that publishes and calls
@@ -68,13 +69,14 @@ version stamped into the assembly and the package:
 | `Passium.<version>.snupkg` | Debug symbols |
 
 The pack job signs a SLSA build provenance attestation for both files, which anyone can check with
-`gh attestation verify <asset> --repo hidden-space-xyz/Passium`. The packages are not pushed to
-nuget.org.
+`gh attestation verify <asset> --repo hidden-space-xyz/Passium`.
 
-The final job re-runs version resolution to protect against concurrent publication, verifies that
-both files exist, and creates the tag and GitHub Release with generated notes. Only this final job
-receives `contents: write`; the pack job additionally gets `id-token: write` and `attestations: write`
-to sign provenance, and validation is read-only.
+The final job re-runs version resolution to protect against concurrent publication, pushes the
+`.nupkg` to the GitHub Packages NuGet feed of the repository owner (skipping a version that already
+exists), verifies that both files exist, and creates the tag and GitHub Release with generated notes.
+The packages are not pushed to nuget.org. Only this final job receives `contents: write` and
+`packages: write`; the pack job gets `id-token: write` and `attestations: write` to sign provenance,
+and validation is read-only.
 
 ## Dependency updates
 

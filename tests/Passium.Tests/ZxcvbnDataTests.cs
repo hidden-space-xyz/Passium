@@ -90,7 +90,7 @@ public sealed class ZxcvbnDataTests
         foreach (char a in samples)
         {
             int length = WordIndex.Encode(a, first);
-            Assert.Equal(WordIndex.EncodedLength(a), length);
+            Assert.Equal(a < 0x80 ? 1 : a < 0x2000 ? 2 : 3, length);
             int position = 0;
             Assert.True(WordIndex.TryDecode(first[..length], ref position, out char decoded));
             Assert.Equal((a, length), (decoded, position));

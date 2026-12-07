@@ -1,43 +1,15 @@
-using System.Security.Cryptography;
-using System.Text;
 using Passium.Internal;
-using Passium.Internal.Data;
 using Passium.Internal.Text;
 using Passium.Internal.Zxcvbn;
 
 namespace Passium.Tests;
 
 /// <summary>
-/// Unit tests for the internal building blocks: embedded data integrity, keyboard-layout transliteration, Latin
-/// diacritic folding, score thresholds and the zeroing of sensitive buffers.
+/// Unit tests for the internal building blocks: keyboard-layout transliteration, Latin diacritic folding, score
+/// thresholds and the zeroing of sensitive buffers.
 /// </summary>
 public sealed class InternalsTests
 {
-    [Fact]
-    internal void ContainerRoundTripsAndRejectsTampering()
-    {
-        byte[] payload = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat("passium", 1000)));
-        byte[] container = DataContainer.Pack("TEST"u8, payload);
-        Assert.Equal(payload, DataContainer.Unpack(container, "TEST"u8));
-
-        Assert.Throws<InvalidDataException>(() => DataContainer.Unpack(container, "ZXCV"u8));
-        byte[] badMagic = (byte[])container.Clone();
-        badMagic[0] ^= 0xFF;
-        Assert.Throws<InvalidDataException>(() => DataContainer.Unpack(badMagic, "TEST"u8));
-        byte[] badLength = (byte[])container.Clone();
-        badLength[8] ^= 0x01;
-        Assert.Throws<InvalidDataException>(() => DataContainer.Unpack(badLength, "TEST"u8));
-        Assert.Throws<InvalidDataException>(() => DataContainer.Unpack(container.AsSpan(0, container.Length - 4), "TEST"u8));
-    }
-
-    [Fact]
-    internal void EmbeddedResourcesFailClosedOnDigestMismatch()
-    {
-        byte[] wrongDigest = new byte[SHA256.HashSizeInBytes];
-        Assert.Throws<InvalidDataException>(() => EmbeddedData.LoadVerifiedPayload(EmbeddedData.ZxcvbnResourceName, wrongDigest, ZxcvbnDataFormat.Kind));
-        Assert.NotEmpty(EmbeddedData.LoadVerifiedPayload(EmbeddedData.ZxcvbnResourceName, EmbeddedResourceDigests.Zxcvbn, ZxcvbnDataFormat.Kind));
-    }
-
     [Fact]
     internal void SensitiveBuffersAreZeroedOnDispose()
     {

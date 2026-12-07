@@ -1,3 +1,3 @@
 using BenchmarkDotNet.Running;
 
-BenchmarkSwitcher.FromAssembly(typeof(Passium.Benchmarks.EvaluationBenchmarks).Assembly).Run(args);
+BenchmarkSwitcher.FromAssembly(typeof(Passium.Benchmarks.StrengthBenchmarks).Assembly).Run(args);

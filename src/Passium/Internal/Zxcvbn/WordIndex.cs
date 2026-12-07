@@ -49,8 +49,6 @@ internal sealed class WordIndex
 
     public WordRange All => new() { Lo = 0, Hi = Count, ByteDepth = 0 };
 
-    public static int EncodedLength(char c) => c < 0x80 ? 1 : c < 0x2000 ? 2 : 3;
-
     public static int Encode(char c, Span<byte> destination)
     {
         if (c < 0x80)

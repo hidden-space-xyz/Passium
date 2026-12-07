@@ -24,8 +24,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Passium.Tests" />
-    <InternalsVisibleTo Include="Passium.DataBuilder" />
-    <InternalsVisibleTo Include="Passium.Benchmarks" />
   </ItemGroup>
 
   <ItemGroup>

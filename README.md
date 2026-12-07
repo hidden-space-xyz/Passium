@@ -35,7 +35,7 @@ with three methods built for critical .NET 10 systems.**
 
 ## ⭐ Features
 
-- **🧮 zxcvbn-ts 4.3.0 Port** — Clean-room C# port with bit-for-bit parity against the reference implementation (51,030 test vectors)
+- **🧮 zxcvbn-ts 4.3.0 Port** — Clean-room C# port that reproduces the reference implementation's guess counts, scores and patterns (51,030 test vectors)
 - **🌍 23 Languages** — The dictionaries of every zxcvbn-ts language package: 1.3 million common words, names and word sequences, so `desarrollador` or `Entwickler` are as weak as `developer`
 - **🧑 Context Aware** — Pass the user's name, username, email address or the name of your service, and passwords built from them rate as weak
 - **🌐 Unicode Aware** — NFC normalization, an NFKC check against full-width look-alikes, Latin diacritic folding (`contraseña` is also measured as `contrasena`) and QWERTY transliteration of Cyrillic and Greek keyboard walks
@@ -94,7 +94,7 @@ compared without regard to case and through the same Unicode and keyboard forms 
 | `Strong`           | < 10^10           | < 33.2 bits | Offline slow-hash attacks, moderately |
 | `VeryStrong`       | ≥ 10^10           | ≥ 33.2 bits | Offline slow-hash attacks, strongly   |
 
-`EntropyBits` is the base-2 logarithm of the number of guesses the selected estimator expects an attacker to need.
+`EntropyBits` is the base-2 logarithm of the number of guesses zxcvbn expects an attacker to need.
 
 > [!NOTE]
 > `SecurePassword` plays the role of `SecureString`, which Microsoft no longer recommends for new .NET code: its
@@ -256,7 +256,8 @@ source (NIST, OWASP, peer-reviewed work or official API documentation).
 ### For maintainers
 
 Landing a releasable Conventional Commit on `master` runs build, tests, the 95% library coverage gate and
-formatting before packing the NuGet package and its symbols with signed build provenance. The workflow calculates
+formatting before packing the NuGet package and its symbols with signed build provenance, publishing the package to
+GitHub Packages and attaching both files to a GitHub Release. The workflow calculates
 the tag from the latest stable tag and stamps that exact version into the package, so no source version needs to
 be edited. CodeQL scans `develop` and `master` independently and does not block releases, and Dependabot opens one
 grouped `bump:` pull request against `develop` every Saturday.
