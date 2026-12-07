@@ -87,6 +87,7 @@ internal static class MarkovModelFormat
             throw new InvalidDataException("Unexpected Markov calibration size.");
         }
 
+        reader.EnsureAvailable((ulong)gridLength * sizeof(float));
         var grid = new float[gridLength];
         for (int k = 0; k < grid.Length; k++)
         {
@@ -94,12 +95,17 @@ internal static class MarkovModelFormat
         }
 
         ulong sampleCount = reader.ReadUInt64();
+        if (sampleCount > long.MaxValue)
+        {
+            throw new InvalidDataException("Markov model parameters are out of range.");
+        }
+
         ulong seed = reader.ReadUInt64();
         int trainingCount = reader.ReadInt32();
         byte[] digest = reader.ReadBytes(32).ToArray();
         reader.EnsureEnd();
 
-        var model = new MarkovModelData(costScale, otherAlphabetSize, costs, order4, order5, gridResolution, grid, checked((long)sampleCount), seed, trainingCount, digest);
+        var model = new MarkovModelData(costScale, otherAlphabetSize, costs, order4, order5, gridResolution, grid, (long)sampleCount, seed, trainingCount, digest);
         Validate(model);
         return model;
     }
@@ -135,6 +141,7 @@ internal static class MarkovModelFormat
             throw new InvalidDataException("Unexpected Markov context table size.");
         }
 
+        reader.EnsureAvailable(((ulong)contexts * (sizeof(uint) + sizeof(byte))) + ((ulong)entries * (sizeof(byte) + sizeof(ushort))));
         var keys = new uint[contexts];
         for (int c = 0; c < keys.Length; c++)
         {

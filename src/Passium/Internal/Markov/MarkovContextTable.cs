@@ -31,6 +31,11 @@ internal sealed class MarkovContextTable
 
             int start = entryStart[c];
             int end = entryStart[c + 1];
+            if (end > symbols.Length)
+            {
+                throw new InvalidDataException("Markov context table is inconsistent.");
+            }
+
             if (end <= start)
             {
                 throw new InvalidDataException("Markov contexts must have at least one continuation.");

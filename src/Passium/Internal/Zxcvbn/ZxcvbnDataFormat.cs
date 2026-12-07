@@ -15,6 +15,7 @@ internal static class ZxcvbnDataFormat
     public const ushort Version = 1;
 
     private const byte NullNeighbor = 0xFF;
+    private const int MinShortAsciiLength = 2;
 
     public static ReadOnlySpan<byte> Kind => "ZXCV"u8;
 
@@ -55,6 +56,10 @@ internal static class ZxcvbnDataFormat
                     {
                         writer.WriteByte(NullNeighbor);
                     }
+                    else if (neighbor.Length >= NullNeighbor)
+                    {
+                        throw new ArgumentException($"Graph '{graph.Name}' has a neighbor that is too long.", nameof(data));
+                    }
                     else
                     {
                         writer.WriteShortAscii(neighbor);
@@ -78,17 +83,18 @@ internal static class ZxcvbnDataFormat
         var dictionaries = new RawDictionary[dictionaryCount];
         for (int d = 0; d < dictionaryCount; d++)
         {
-            string name = reader.ReadAscii(reader.ReadByte());
+            string name = reader.ReadShortAscii();
             int wordCount = reader.ReadInt32();
             if (wordCount is < 0 or > 10_000_000)
             {
                 throw new InvalidDataException("Invalid dictionary size.");
             }
 
+            reader.EnsureAvailable((ulong)wordCount * MinShortAsciiLength);
             var words = new string[wordCount];
             for (int w = 0; w < wordCount; w++)
             {
-                words[w] = reader.ReadAscii(reader.ReadByte());
+                words[w] = reader.ReadShortAscii();
             }
 
             dictionaries[d] = new RawDictionary(name, words);
@@ -98,9 +104,10 @@ internal static class ZxcvbnDataFormat
         var graphs = new RawGraph[graphCount];
         for (int g = 0; g < graphCount; g++)
         {
-            string name = reader.ReadAscii(reader.ReadByte());
+            string name = reader.ReadShortAscii();
             int slotCount = reader.ReadByte();
             int keyCount = reader.ReadUInt16();
+            reader.EnsureAvailable((ulong)keyCount * (ulong)(sizeof(ushort) + slotCount));
             var keys = new RawGraphKey[keyCount];
             for (int k = 0; k < keyCount; k++)
             {
@@ -109,6 +116,11 @@ internal static class ZxcvbnDataFormat
                 for (int s = 0; s < slotCount; s++)
                 {
                     byte length = reader.ReadByte();
+                    if (length == 0)
+                    {
+                        throw new InvalidDataException("Empty zxcvbn graph neighbor.");
+                    }
+
                     neighbors[s] = length == NullNeighbor ? null : reader.ReadAscii(length);
                 }
 

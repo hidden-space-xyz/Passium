@@ -52,6 +52,25 @@ internal ref struct SpanReader
         return Encoding.ASCII.GetString(bytes);
     }
 
+    public string ReadShortAscii()
+    {
+        byte length = ReadByte();
+        if (length == 0)
+        {
+            throw Invalid();
+        }
+
+        return ReadAscii(length);
+    }
+
+    public readonly void EnsureAvailable(ulong count)
+    {
+        if (count > (ulong)(_data.Length - _position))
+        {
+            throw Invalid();
+        }
+    }
+
     public readonly void EnsureEnd()
     {
         if (!IsAtEnd)

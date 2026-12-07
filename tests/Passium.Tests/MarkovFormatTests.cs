@@ -88,6 +88,7 @@ public sealed class MarkovFormatTests
     [InlineData("grid-decreasing")]
     [InlineData("grid-negative")]
     [InlineData("sample-count")]
+    [InlineData("sample-count-overflow")]
     [InlineData("training-count")]
     internal void TamperedPayloadsAreRejected(string tamper)
     {
@@ -171,6 +172,9 @@ public sealed class MarkovFormatTests
                 break;
             case "sample-count":
                 BinaryPrimitives.WriteUInt64LittleEndian(data[(end - SampleCountFromEnd)..], 0);
+                break;
+            case "sample-count-overflow":
+                BinaryPrimitives.WriteUInt64LittleEndian(data[(end - SampleCountFromEnd)..], 0x8000000000000000);
                 break;
             case "training-count":
                 BinaryPrimitives.WriteInt32LittleEndian(data[(end - TrainingCountFromEnd)..], -5);
@@ -276,6 +280,29 @@ public sealed class MarkovFormatTests
         Assert.Throws<InvalidDataException>(() => new MarkovContextTable([1], [0, 2], [6, 5], [CountOfOne, CountOfOne]));
         Assert.Throws<InvalidDataException>(() => new MarkovContextTable([1], [0, 2], [5, 5], [CountOfOne, CountOfOne]));
         Assert.Throws<InvalidDataException>(() => new MarkovContextTable([1], [0, 1], [5], [0]));
+        Assert.Throws<InvalidDataException>(() => new MarkovContextTable([1, 2], [0, 5, 3], [5, 6, 7], [CountOfOne, CountOfOne, CountOfOne]));
+    }
+
+    [Theory]
+    [InlineData("context-count")]
+    [InlineData("grid-length")]
+    internal void DeclaredSizesBeyondThePayloadAreRejectedBeforeAllocating(string field)
+    {
+        byte[] payload = (byte[])ValidPayload.Value.Clone();
+        if (field == "context-count")
+        {
+            BinaryPrimitives.WriteUInt32LittleEndian(payload.AsSpan(Order4Offset), 16 * 1024 * 1024);
+            BinaryPrimitives.WriteUInt32LittleEndian(payload.AsSpan(Order4Offset + 4), 0);
+        }
+        else
+        {
+            BinaryPrimitives.WriteUInt32LittleEndian(payload.AsSpan(payload.Length - GridLengthFromEnd), 1 << 20);
+        }
+
+        long allocated = AllocationProbe.BytesAllocatedBy(
+            () => Assert.Throws<InvalidDataException>(() => MarkovModelFormat.Deserialize(payload)));
+        long budget = (MarkovSymbols.DenseTableLength * sizeof(ushort)) + (1024 * 1024);
+        Assert.True(allocated < budget, $"{allocated} bytes were allocated before the payload was rejected.");
     }
 
     [Fact]

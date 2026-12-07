@@ -283,6 +283,96 @@ public sealed class DataFormatTests
         Assert.Throws<InvalidDataException>(() => ZxcvbnDataFormat.Deserialize(payload));
     }
 
+    [Theory]
+    [InlineData("dictionary-name")]
+    [InlineData("word")]
+    [InlineData("graph-name")]
+    [InlineData("neighbor")]
+    internal void EmptyZxcvbnFieldsAreRejectedLikeTheWriterRejectsThem(string field)
+    {
+        var writer = new PayloadWriter();
+        writer.WriteUInt16(ZxcvbnDataFormat.Version);
+        if (field is "dictionary-name" or "word")
+        {
+            writer.WriteByte(1);
+            if (field == "dictionary-name")
+            {
+                writer.WriteByte(0);
+                writer.WriteInt32(0);
+            }
+            else
+            {
+                writer.WriteShortAscii("words");
+                writer.WriteInt32(1);
+                writer.WriteByte(0);
+            }
+
+            writer.WriteByte(0);
+        }
+        else
+        {
+            writer.WriteByte(0);
+            writer.WriteByte(1);
+            if (field == "graph-name")
+            {
+                writer.WriteByte(0);
+                writer.WriteByte(1);
+                writer.WriteUInt16(0);
+            }
+            else
+            {
+                writer.WriteShortAscii("qwerty");
+                writer.WriteByte(1);
+                writer.WriteUInt16(1);
+                writer.WriteUInt16('a');
+                writer.WriteByte(0);
+            }
+        }
+
+        byte[] payload = writer.ToArray();
+        Assert.Throws<InvalidDataException>(() => ZxcvbnDataFormat.Deserialize(payload));
+    }
+
+    [Theory]
+    [InlineData("word-count")]
+    [InlineData("key-count")]
+    internal void DeclaredZxcvbnSizesBeyondThePayloadAreRejectedBeforeAllocating(string field)
+    {
+        var writer = new PayloadWriter();
+        writer.WriteUInt16(ZxcvbnDataFormat.Version);
+        if (field == "word-count")
+        {
+            writer.WriteByte(1);
+            writer.WriteShortAscii("words");
+            writer.WriteInt32(10_000_000);
+        }
+        else
+        {
+            writer.WriteByte(0);
+            writer.WriteByte(1);
+            writer.WriteShortAscii("qwerty");
+            writer.WriteByte(byte.MaxValue);
+            writer.WriteUInt16(ushort.MaxValue);
+        }
+
+        byte[] payload = writer.ToArray();
+        long allocated = AllocationProbe.BytesAllocatedBy(
+            () => Assert.Throws<InvalidDataException>(() => ZxcvbnDataFormat.Deserialize(payload)));
+        Assert.True(allocated < 64 * 1024, $"{allocated} bytes were allocated before the payload was rejected.");
+    }
+
+    [Fact]
+    internal void NeighborsAsLongAsTheNullMarkerCannotBeWritten()
+    {
+        string longest = new('a', byte.MaxValue - 1);
+        var data = new ZxcvbnRawData([], [new RawGraph("qwerty", 1, [new RawGraphKey('a', [longest])])]);
+        ZxcvbnRawData copy = ZxcvbnDataFormat.Deserialize(ZxcvbnDataFormat.Serialize(data));
+        Assert.Equal(longest, Assert.Single(Assert.Single(copy.Graphs).Keys).Neighbors[0]);
+
+        var ambiguous = new ZxcvbnRawData([], [new RawGraph("qwerty", 1, [new RawGraphKey('a', [new string('a', byte.MaxValue)])])]);
+        Assert.Throws<ArgumentException>(() => ZxcvbnDataFormat.Serialize(ambiguous));
+    }
+
     [Fact]
     internal void EveryTruncationOfAZxcvbnPayloadIsRejected()
     {
