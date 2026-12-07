@@ -6,7 +6,7 @@ export const LANGUAGES = [
   'it', 'ja', 'ko', 'ku', 'nl-be', 'pl', 'pt-br', 'ro', 'ru', 'th', 'tr', 'zh',
 ];
 
-export const MAX_LENGTH = 512;
+export const MAX_LENGTH = 256;
 
 export function loadZxcvbnTs(modulesDir) {
   const require = createRequire(join(resolve(modulesDir), 'package.json'));

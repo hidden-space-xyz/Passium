@@ -19,7 +19,7 @@ public static class PasswordToolkit
     /// Maximum length of a password that can be measured, checked or generated, in UTF-16 code units
     /// (<see cref="string.Length"/>).
     /// </summary>
-    public const int MaxLength = 512;
+    public const int MaxLength = 256;
 
     /// <summary>Minimum length of a generated password: the shortest password NIST SP 800-63B-4 permits.</summary>
     public const int MinGeneratedLength = 8;

@@ -35,13 +35,13 @@ with three methods built for critical .NET 10 systems.**
 
 ## ⭐ Features
 
-- **🧮 zxcvbn-ts 4.3.0 Port** — Clean-room C# port with bit-for-bit parity against the reference implementation (52,348 test vectors)
+- **🧮 zxcvbn-ts 4.3.0 Port** — Clean-room C# port with bit-for-bit parity against the reference implementation (50,043 test vectors)
 - **🌍 23 Languages** — The dictionaries of every zxcvbn-ts language package: 1.3 million common words, names and word sequences, so `desarrollador` or `Entwickler` are as weak as `developer`
 - **🌐 Unicode Aware** — NFC normalization, an NFKC check against full-width look-alikes, Latin diacritic folding (`contraseña` is also measured as `contrasena`) and QWERTY transliteration of Cyrillic and Greek keyboard walks
 - **🚫 Fail Closed** — Any Have I Been Pwned failure is `Unavailable`, never `NotBreached`, and default results read as the weakest outcome
 - **🧹 Zeroed Memory** — Internal copies and generated passwords live in pinned buffers that are wiped after use
 - **🛡️ Verified Embedded Data** — The dictionaries are checked against a SHA-256 digest compiled into the assembly
-- **⏱️ Bounded Work** — Every method accepts at most 512 characters, and no regular expressions run on untrusted input
+- **⏱️ Bounded Work** — Every method accepts at most 256 characters, and no regular expressions run on untrusted input
 - **📦 Zero Dependencies** — No NuGet packages; trimmable, AOT-compatible and thread-safe
 - **👁️ Zero Data Collection** — No telemetry, no logging and no network access except the breach check you call
 - **💯 Completely Free** — Open-source and free to use, forever
@@ -57,7 +57,7 @@ The whole API is the static class `PasswordToolkit`:
 | --------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `MeasureStrength(password)`       | The password                                                  | `PasswordStrengthResult`: `Strength` (`VeryWeak` to `VeryStrong`) and `EntropyBits`            |
 | `CheckBreachAsync(password)`      | The password                                                  | `BreachStatus.Breached`, `NotBreached` or `Unavailable` (the service did not answer correctly) |
-| `Generate(length, characterSets)` | 8 to 512 characters and `CharacterSets` flags (default `All`) | A `SecurePassword`, zeroed when disposed                                                       |
+| `Generate(length, characterSets)` | 8 to 256 characters and `CharacterSets` flags (default `All`) | A `SecurePassword`, zeroed when disposed                                                       |
 
 ```csharp
 using Passium;
@@ -80,7 +80,7 @@ ReadOnlySpan<char> characters = generated.AsSpan();
 
 Passwords are taken as `ReadOnlySpan<char>`, so a `string`, a `char[]` you clear after use or
 `SecurePassword.AsSpan()` can be passed without another copy. Passwords longer than `PasswordToolkit.MaxLength`
-(512 UTF-16 code units) or with unpaired surrogates throw `ArgumentException`.
+(256 UTF-16 code units) or with unpaired surrogates throw `ArgumentException`.
 
 | `PasswordStrength` | Estimated guesses | Entropy     | Protects against                      |
 | ------------------ | ----------------- | ----------- | ------------------------------------- |
@@ -140,7 +140,7 @@ symbols (`Passium.<version>.nupkg` and `Passium.<version>.snupkg`), each with a 
 | **Memory hygiene**          | Internal copies of the password (normalized forms, UTF-8 bytes, SHA-1 digests, random bytes) live in pinned arrays zeroed with `CryptographicOperations.ZeroMemory`        |
 | **Generated passwords**     | `RandomNumberGenerator` (the operating system CSPRNG), rejection sampling without modulo bias, delivered in a `SecurePassword` that is zeroed on `Dispose` or finalization |
 | **Embedded data integrity** | The dictionaries are checked in constant time against a SHA-256 digest compiled into the assembly; a mismatch throws `InvalidDataException`                                |
-| **Bounded work**            | Inputs above 512 UTF-16 code units are rejected, forms that NFKC or diacritic folding expand are cut at 512, and no regular expressions run on untrusted input             |
+| **Bounded work**            | Inputs above 256 UTF-16 code units are rejected, forms that NFKC or diacritic folding expand are cut at 256, and no regular expressions run on untrusted input             |
 | **Fail closed**             | Any breach check failure is `BreachStatus.Unavailable`, which is also the default value; a default `PasswordStrengthResult` is `VeryWeak` with 0 bits                      |
 | **Breach check transport**  | Padded k-anonymity requests over HTTPS with TLS 1.2/1.3 and revocation checks, without redirects, cookies or trace headers, limited to 1 MiB and 5 seconds                 |
 

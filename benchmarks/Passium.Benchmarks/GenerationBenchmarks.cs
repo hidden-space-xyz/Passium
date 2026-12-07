@@ -7,7 +7,7 @@ namespace Passium.Benchmarks;
 public class GenerationBenchmarks
 {
     /// <summary>Gets or sets the length of the generated password.</summary>
-    [Params(16, 64, 512)]
+    [Params(16, 64, 256)]
     public int Length { get; set; } = 16;
 
     /// <summary>Gets or sets the allowed character sets.</summary>

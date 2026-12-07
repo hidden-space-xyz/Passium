@@ -234,8 +234,8 @@ const curated = [
   'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
   '0123456789012345678901234567890123456789', 'abcdefghijabcdefghijabcdefghij', 'password1password2password3password4',
   '19' + ch(0x2013) + '1' + ch(0x2013) + '2000', '1990 01 01', '20' + ch(0x3000) + '01' + ch(0x3000) + '2020',
-  '!'.repeat(MAX_LENGTH), '|'.repeat(300), '1!|'.repeat(100), '4@'.repeat(200), 'a'.repeat(MAX_LENGTH), 'ab'.repeat(MAX_LENGTH / 2),
-  'password'.repeat(MAX_LENGTH / 8), ch(0x1f600).repeat(MAX_LENGTH / 2), 'p@$$w0rd'.repeat(40), 'correct horse battery staple '.repeat(10),
+  '!'.repeat(MAX_LENGTH), '|'.repeat(150), '1!|'.repeat(50), '4@'.repeat(100), 'a'.repeat(MAX_LENGTH), 'ab'.repeat(MAX_LENGTH / 2),
+  'password'.repeat(MAX_LENGTH / 8), ch(0x1f600).repeat(MAX_LENGTH / 2), 'p@$$w0rd'.repeat(20), 'correct horse battery staple '.repeat(5),
 ];
 
 function serializeMatch(m) {
@@ -315,8 +315,8 @@ function l33tNoise(length, pool = allL33tCharacters) {
 }
 
 for (const password of curated) addVector(password);
-for (const length of [24, 48, 96, 160, 256, 384, MAX_LENGTH, MAX_LENGTH]) addVector(l33tNoise(length));
-for (const length of [64, 128, 256, MAX_LENGTH, MAX_LENGTH]) addVector(l33tNoise(length, ambiguousL33tCharacters));
+for (const length of [24, 48, 96, 128, 160, 192, MAX_LENGTH, MAX_LENGTH]) addVector(l33tNoise(length));
+for (const length of [64, 128, 192, MAX_LENGTH, MAX_LENGTH]) addVector(l33tNoise(length, ambiguousL33tCharacters));
 for (let k = 0; k < generatedCount; k++) addVector(generatePassword());
 
 mkdirSync(dirname(resolve(outFile)), { recursive: true });

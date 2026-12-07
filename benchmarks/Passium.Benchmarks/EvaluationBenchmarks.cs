@@ -15,16 +15,16 @@ public class EvaluationBenchmarks
         ["l33t"] = "P@ssw0rd2024!",
         ["passphrase"] = "correct-horse-battery-staple-orbit",
         ["random16"] = "Gx7$Mq2!Zr9@Lk4#",
-        ["random512"] = string.Concat(Enumerable.Repeat("Zq9!vR2#Lp4$Wm7&", 32)),
-        ["l33tAdversarial512"] = string.Concat(Enumerable.Repeat("4@8(3619!|70$5+%2{[<", 26))[..512],
-        ["repeatAdversarial512"] = string.Concat(Enumerable.Repeat("ab", 256)),
-        ["dictionaryDense512"] = string.Concat(Enumerable.Repeat("theandofinto", 43))[..512],
+        ["random256"] = string.Concat(Enumerable.Repeat("Zq9!vR2#Lp4$Wm7&", 16)),
+        ["l33tAdversarial256"] = string.Concat(Enumerable.Repeat("4@8(3619!|70$5+%2{[<", 13))[..256],
+        ["repeatAdversarial256"] = string.Concat(Enumerable.Repeat("ab", 128)),
+        ["dictionaryDense256"] = string.Concat(Enumerable.Repeat("theandofinto", 22))[..256],
     };
 
     private string _password = null!;
 
     /// <summary>Gets or sets the name of the password being measured.</summary>
-    [Params("common", "l33t", "passphrase", "random16", "random512", "l33tAdversarial512", "repeatAdversarial512", "dictionaryDense512")]
+    [Params("common", "l33t", "passphrase", "random16", "random256", "l33tAdversarial256", "repeatAdversarial256", "dictionaryDense256")]
     public string Case { get; set; } = "common";
 
     /// <summary>Selects the password and loads the embedded data before measuring.</summary>

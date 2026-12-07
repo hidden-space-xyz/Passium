@@ -71,7 +71,7 @@ public sealed class StrengthTests
     [Fact]
     internal void StrengthAndEntropyAgree()
     {
-        string[] passwords = ["", "a", "password", "Tr0ub4dor&3", "kq7rT2mp", "Gx7$Mq2!Zr9@Lk4#", new string('x', 512)];
+        string[] passwords = ["", "a", "password", "Tr0ub4dor&3", "kq7rT2mp", "Gx7$Mq2!Zr9@Lk4#", new string('x', PasswordToolkit.MaxLength)];
         foreach (string password in passwords)
         {
             PasswordStrengthResult result = Measure(password);
@@ -171,7 +171,7 @@ public sealed class StrengthTests
     }
 
     [Fact]
-    internal void FormsExpandedBeyondTheLimitAreMeasuredOnTheirFirst512Characters()
+    internal void FormsExpandedBeyondTheLimitAreMeasuredOnTheirFirstMaxLengthCharacters()
     {
         string ligatures = new((char)0xFDFA, PasswordToolkit.MaxLength);
 
