@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Passium/Passium.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Passium.Tests/Passium.Tests.csproj" />
+  </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Passium.Benchmarks/Passium.Benchmarks.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Passium.DataBuilder/Passium.DataBuilder.csproj" />
+  </Folder>
+</Solution>

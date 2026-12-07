@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Passium.DataBuilder</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\Passium\Internal\Data\DataContainer.cs" Link="Shared\DataContainer.cs" />
+    <Compile Include="..\..\src\Passium\Internal\Data\PayloadWriter.cs" Link="Shared\PayloadWriter.cs" />
+    <Compile Include="..\..\src\Passium\Internal\Data\SpanReader.cs" Link="Shared\SpanReader.cs" />
+    <Compile Include="..\..\src\Passium\Internal\Zxcvbn\ZxcvbnDataFormat.cs" Link="Shared\ZxcvbnDataFormat.cs" />
+    <Compile Include="..\..\src\Passium\Internal\Markov\MarkovSymbols.cs" Link="Shared\MarkovSymbols.cs" />
+    <Compile Include="..\..\src\Passium\Internal\Markov\MarkovModelFormat.cs" Link="Shared\MarkovModelFormat.cs" />
+    <Compile Include="..\..\src\Passium\Internal\Markov\MarkovContextTable.cs" Link="Shared\MarkovContextTable.cs" />
+    <Compile Include="..\..\src\Passium\Internal\Markov\MarkovScorer.cs" Link="Shared\MarkovScorer.cs" />
+  </ItemGroup>
+
+</Project>
