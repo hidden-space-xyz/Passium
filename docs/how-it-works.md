@@ -1,32 +1,37 @@
 # How Passium works
 
-Passium combines three independent signals and always keeps the most pessimistic one:
+Passium exposes three operations through `PasswordToolkit`:
 
-| Estimator                    | What it models                                                                                                   | Implementation                                                                                                |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **zxcvbn 4.4.2**             | An attacker who tries dictionary words, names, keyboard walks, repeats, sequences, dates and l33t variants first | Clean-room C# port with **bit-for-bit parity** against the reference implementation (62,187 test vectors)     |
-| **Markov model**             | An attacker who enumerates character strings in the order real users choose them                                 | Order-5 character model, interpolated Witten-Bell smoothing, guess numbers calibrated by Monte Carlo sampling |
-| **Breach corpus** (optional) | An attacker holding the passwords already exposed in data breaches                                               | Have I Been Pwned Pwned Passwords range API with k-anonymity and response padding, or any local mirror        |
+| Operation          | What it models or does                                                                                                    | Implementation                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `MeasureStrength`  | An attacker who tries dictionary words, names, keyboard walks, repeats, sequences, dates and l33t variants first (zxcvbn) | Clean-room C# port of zxcvbn 4.4.2 with **bit-for-bit parity** against the reference implementation (62,187 test vectors) |
+|                    | An attacker who enumerates character strings in the order real users choose them (Markov)                                 | Order-5 character model, interpolated Witten-Bell smoothing, guess numbers calibrated by Monte Carlo sampling             |
+| `CheckBreachAsync` | An attacker holding the passwords already exposed in data breaches                                                        | Have I Been Pwned Pwned Passwords range API with k-anonymity and response padding                                         |
+| `Generate`         | A password nobody can predict                                                                                             | `RandomNumberGenerator` with rejection sampling, returned in a zeroable `SecurePassword`                                  |
 
-## How the score is computed
+Every operation accepts at most `PasswordToolkit.MaxLength` = 512 UTF-16 code units (`string.Length`). NIST SP
+800-63B-4 section 3.1.1.2 asks verifiers to permit at least 64 characters; 512 code units are at least 256 code
+points, and the limit bounds CPU and memory per call.
 
-1. The password is checked for well-formed UTF-16 and the input size limit, then normalized to **NFC** (NIST SP 800-63B-4 section 3.1.1.2). Alternative forms are evaluated as well and the weakest result wins: the **NFKC** form (defeats full-width and other look-alike characters), the NFC form when NFKC normalization is configured, and the **QWERTY transliteration** of Cyrillic and Greek letters (detects keyboard walks and common passwords typed with a Russian, Ukrainian or Greek layout, such as `пароль` = `gfhjkm`). Policy length rules use the shortest of the evaluated forms, so compatibility expansions can never satisfy a minimum length.
-2. **zxcvbn** finds the minimum-guess decomposition of the password into patterns and estimates the number of guesses.
-3. The **Markov model** computes the probability of the password character by character (`-log2 P` bits) and converts it into a guess number with the Monte Carlo estimator of Dell'Amico and Filippone: the rank a password would have if an attacker enumerated the model's output in decreasing probability. The conversion is monotonic and never exceeds `1/P`.
-4. The final guess estimate is the **minimum** of both. The score uses the zxcvbn thresholds: `< 10^3` VeryWeak, `< 10^6` Weak, `< 10^8` Fair, `< 10^10` Strong, otherwise VeryStrong.
-5. If the breach checker finds the password, the score is forced to **VeryWeak** regardless of the models. The normalized password is checked and, when normalization changed it, the raw input too.
+## How the strength is computed
 
-`PasswordStrengthResult.LimitingEstimator` reports which signal decided the result; `Zxcvbn` and `Markov` expose each estimate separately.
+1. The password is checked for well-formed UTF-16 and the length limit, then normalized to **NFC** (NIST SP 800-63B-4 section 3.1.1.2). Alternative forms are measured as well and the weakest result wins: the **NFKC** form (defeats full-width and other look-alike characters) and the **QWERTY transliteration** of Cyrillic and Greek letters (detects keyboard walks and common passwords typed with a Russian, Ukrainian or Greek layout, such as `пароль` = `gfhjkm`).
+2. **zxcvbn** finds the minimum-guess decomposition of the first 128 code units into patterns and estimates the number of guesses. Analysing a prefix bounds the cost of its dynamic programming search on adversarial input; at 128 characters even a highly repetitive password is far beyond `VeryStrong`.
+3. The **Markov model** computes the probability of the whole password character by character (`-log2 P` bits) and converts it into a guess number with the Monte Carlo estimator of Dell'Amico and Filippone: the rank a password would have if an attacker enumerated the model's output in decreasing probability. The conversion is monotonic and never exceeds `1/P`.
+4. `AnalysisMethod.Both` (the default) keeps the **minimum** of both estimates; `Zxcvbn` and `Markov` use one estimator only.
+5. The grade uses the zxcvbn thresholds: `< 10^3` VeryWeak, `< 10^6` Weak, `< 10^8` Fair, `< 10^10` Strong, otherwise VeryStrong. `EntropyBits` is `log2` of the same guess estimate, so the two always agree.
+
+An unknown estimate (`NaN`) is reported as `VeryWeak` with 0 bits, and so is a default `PasswordStrengthResult`.
 
 ## Parity with zxcvbn
 
-The port reproduces zxcvbn 4.4.2 exactly: matchers, l33t enumeration, DP search, guess formulas, floating point evaluation order and feedback texts. `tools/parity/generate-vectors.mjs` runs the official npm package (integrity verified with its published SHA-512) on 4,128 curated and generated passwords that are versioned in `tests/Passium.Tests/Vectors`; a further 58,059 vectors from a different seed were verified during development. Every guess count, score, pattern, matched word, substitution, date and feedback string matches. Set `PASSIUM_PARITY_VECTORS` to the path of a larger vector file to run an extended parity check.
+The port reproduces zxcvbn 4.4.2 exactly: matchers, l33t enumeration, DP search, guess formulas and floating point evaluation order. `tools/parity/generate-vectors.mjs` runs the official npm package (integrity verified with its published SHA-512) on 4,128 curated and generated passwords that are versioned in `tests/Passium.Tests/Vectors`; a further 58,059 vectors from a different seed were verified during development. Every guess count, score, pattern, matched word, substitution and date matches. The vectors also record zxcvbn's feedback texts, which Passium no longer produces. Set `PASSIUM_PARITY_VECTORS` to the path of a larger vector file to run an extended parity check.
 
 Deliberate differences, all of which only make Passium more conservative or more correct:
 
 - zxcvbn uses JavaScript objects as dictionaries, so substrings such as `constructor` or `__proto__` collide with `Object.prototype` and produce `NaN` guesses. Passium treats them as the ordinary dictionary words they are. These inputs are excluded from the parity vectors.
-- `RecognizeRecentYearsAfter2019` (default `true`) extends the recent-year pattern, which zxcvbn 4.4.2 stops at 2019. Set it to `false` for strict parity.
-- The reference year comes from `PassiumOptions.TimeProvider` instead of being frozen when the module loads.
+- The recent-year pattern covers 1900 to 2099; zxcvbn 4.4.2 stops at 2019. The parity tests run the engine with the original range.
+- The reference year for dates is the current UTC year instead of being frozen when the module loads.
 - Lowercasing is done per UTF-16 code unit with invariant rules, so positions never shift (JavaScript's `toLowerCase` can change the string length for characters such as `U+0130`).
 - A `NaN` guess estimate yields `VeryWeak` instead of `VeryStrong`.
 
@@ -42,62 +47,68 @@ Microsoft has described its Edge estimator only at a conceptual level and has no
 
 The full build report, with corpus hashes and score distributions, is in [markov-model-report.md](markov-model-report.md). On held-out leaked passwords the Markov estimate lowers the zxcvbn score for about 1.4 % of them. Its value is on password-like strings that the zxcvbn dictionaries do not contain: for example `ichliebedich` drops from VeryStrong (10^12 guesses according to zxcvbn) to Strong (10^9.5), the direction the Edge team reports for this example.
 
+The built-in dictionaries are English-centric. Scripts other than Latin, Cyrillic and Greek (for example CJK, Arabic or Hebrew) are only modelled as generic non-ASCII characters (5 bits each plus the transition cost), so their estimates are less reliable.
+
+## The breach check
+
+`CheckBreachAsync` hashes the UTF-8 password with SHA-1, as the Pwned Passwords range API requires, and sends only the first 5 hexadecimal characters to `https://api.pwnedpasswords.com/range/{prefix}` with `Add-Padding: true`, so the response size does not reveal the prefix. The returned suffixes are compared locally. When NFC normalization changes the password, the NFC form and the raw input are both checked and the password counts as breached if either form is.
+
+The request goes through one process-wide `HttpClient` with a hardened `SocketsHttpHandler` and a 5-minute connection lifetime, as Microsoft recommends for long-lived clients: TLS 1.2 or 1.3 only, online certificate revocation checks, no redirects, no cookies and no trace headers. Each lookup has 5 seconds and the response at most 1 MiB. A non-200 status, a timeout, a network or TLS error, an oversized or malformed body or a body without entries yields `BreachStatus.Unavailable`, never `NotBreached`; only cancellation through the caller's token throws. The full hash lives in a pinned buffer that is zeroed when the check ends.
+
+## The generator
+
+`Generate` fills a pinned buffer with bytes from `RandomNumberGenerator`, the operating system's cryptographically secure generator, as OWASP ASVS 5.0 requires for values that must not be guessable. Each character is chosen by rejection sampling: bytes at or above the largest multiple of the alphabet size are discarded, so every character is equally likely and there is no modulo bias. A password that misses one of the selected sets is discarded and drawn again, which keeps the result uniform over all passwords that contain every selected set. The random bytes are zeroed afterwards and the password is returned in a `SecurePassword`.
+
+| `CharacterSets` | Characters                                          | Bits per character |
+| --------------- | --------------------------------------------------- | -----------------: |
+| `Lowercase`     | `a` to `z`                                          |               4.70 |
+| `Uppercase`     | `A` to `Z`                                          |               4.70 |
+| `Digits`        | `0` to `9`                                          |               3.32 |
+| `Symbols`       | The 32 OWASP password special characters (no space) |               5.00 |
+| `All`           | The 94 printable ASCII characters other than space  |               6.55 |
+
+Lengths from 8 (the shortest password NIST SP 800-63B-4 permits) to 512 are accepted. A 20-character password over
+`All` carries about 131 bits, above the 128 bits ASVS asks of random secrets; NIST requires at least 15 characters
+for passwords used as a single factor.
+
+`SecurePassword` replaces `SecureString`, which Microsoft no longer recommends for new .NET code because its plain text
+is still exposed when used and it is not encrypted outside Windows. `SecurePassword` keeps its characters in a pinned
+array that is overwritten with zeros on `Dispose` or, if it is never disposed, by its finalizer, and lets them be read
+as a span instead of a `string` that cannot be erased.
+
 ## Standards mapping
 
-Default policy and limits follow NIST SP 800-63B-4 and OWASP ASVS 5.0. Composition rules are intentionally not supported.
+| Requirement                                                             | Source                                     | Passium                                                                                                         |
+| ----------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Permit at least 64 characters                                           | NIST 800-63B-4 3.1.1.2, ASVS 6.2.9         | Every method accepts up to 512 UTF-16 code units                                                                |
+| Passwords of at least 15 characters (single factor) or 8 (multi-factor) | NIST 800-63B-4 3.1.1.2                     | `Generate` accepts 8 or more characters                                                                         |
+| Apply NFC normalization                                                 | NIST 800-63B-4 3.1.1.2                     | Strength and breach checks use the NFC form                                                                     |
+| No composition rules                                                    | NIST 800-63B-4 3.1.1.2, ASVS 6.2.5         | Strength is estimated from guesses, never from character classes                                                |
+| Compare against common, expected or compromised passwords               | NIST 800-63B-4 3.1.1.2, ASVS 6.2.4, 6.2.12 | 93,855 built-in words (30,000 common passwords), the Markov model and the Have I Been Pwned breach check        |
+| Generate non-guessable values with a CSPRNG                             | ASVS 5.0 (Cryptography, Random Values)     | `Generate` uses `RandomNumberGenerator` with unbiased rejection sampling                                        |
+| Verify the entire password, no truncation                               | NIST 800-63B-4 3.1.1.2, ASVS 6.2.8         | Normalization, the Markov model and the breach check use the whole password; only zxcvbn is limited to a prefix |
 
-| Requirement                                                                                           | Source                                             | Passium                                                                                                                                                          |
-| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Minimum 15 characters for single-factor passwords, 8 with MFA                                         | NIST 800-63B-4 3.1.1.2                             | `PasswordPolicy.MinimumLength` defaults to 15; values below 8 are rejected                                                                                       |
-| Permit at least 64 characters                                                                         | NIST 800-63B-4 3.1.1.2, ASVS 6.2.9                 | `MaximumLength` defaults to 128; values below 64 are rejected                                                                                                    |
-| Count each Unicode code point as one character                                                        | NIST 800-63B-4 3.1.1.2                             | Lengths are counted in code points after normalization                                                                                                           |
-| Apply NFC normalization                                                                               | NIST 800-63B-4 3.1.1.2                             | `Normalization = Nfc` by default                                                                                                                                 |
-| No composition rules                                                                                  | NIST 800-63B-4 3.1.1.2, ASVS 6.2.5                 | Not supported by design                                                                                                                                          |
-| Compare against common, expected or compromised passwords and context-specific words; give the reason | NIST 800-63B-4 3.1.1.2, ASVS 6.2.4, 6.2.11, 6.2.12 | 93,855 built-in words (30,000 common passwords), custom `RankedWordList`s, context words, breach checker; every violation is reported                            |
-| Offer guidance to choose a stronger password                                                          | NIST 800-63B-4 3.1.1.2                             | `PasswordFeedback` warnings and suggestions (English and Spanish)                                                                                                |
-| Verify the entire password, no truncation                                                             | NIST 800-63B-4 3.1.1.2, ASVS 6.2.8                 | Policy lengths, normalization and breach check use the whole password; only the strength analysis is limited to a prefix, which can only under-estimate strength |
-
-Rate limiting, salted hashing with a memory-hard function, MFA and secure transport of the password remain the responsibility of the application.
-
-## Configuration
-
-`PassiumOptions` (all optional):
-
-| Option                          | Default               | Purpose                                                                                                                          |
-| ------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `Normalization`                 | `Nfc`                 | Use the same normalization you apply before hashing                                                                              |
-| `EvaluateCompatibilityForm`     | `true`                | Also evaluate the NFKC form and keep the weaker result                                                                           |
-| `MaxAnalyzedLength`             | 128                   | Code units analysed by the estimators (16 to 256)                                                                                |
-| `MaxInputLength`                | 4096                  | Hard input limit                                                                                                                 |
-| `EvaluateKeyboardLayoutForms`   | `true`                | Also evaluate Cyrillic and Greek text as the QWERTY keys it occupies                                                             |
-| `MatchDetails`                  | `None`                | `Patterns` or `Full` for diagnostics                                                                                             |
-| `AdditionalWordLists`           | empty                 | Organisation names, local-language words, internal blocklists                                                                    |
-| `ExpandContextWords`            | `true`                | Also match the alphanumeric parts of context words such as e-mail addresses (at most 256 words of up to 256 characters are used) |
-| `RecognizeRecentYearsAfter2019` | `true`                | Treat 2020-2099 as recent years                                                                                                  |
-| `TimeProvider`                  | `TimeProvider.System` | Source of the reference year                                                                                                     |
-
-`PasswordPolicy` presets: `Default` (15 to 128 code points, score 4), `NistSingleFactor` (15, score 3) and
-`NistMultiFactor` (8, score 3). Set `RequireBreachCheck = true` to make the breach check mandatory.
-
-The built-in dictionaries are English-centric. For other languages add a `RankedWordList` with common local words,
-names and passwords, ordered from most to least frequent. Scripts other than Latin, Cyrillic and Greek (for example
-CJK, Arabic or Hebrew) are only modelled as generic non-ASCII characters (5 bits each plus the transition cost), so
-their estimates are less reliable without local word lists.
+Minimum length rules, rate limiting, salted hashing with a memory-hard function, MFA and secure transport of the
+password remain the responsibility of the application.
 
 ## Performance
 
 Indicative single-thread figures measured with BenchmarkDotNet on .NET 10 (x64); absolute values depend on the
 hardware:
 
-| Password                                    |    Mean | Allocated |
-| ------------------------------------------- | ------: | --------: |
-| `password`                                  |  3.8 µs |    9.1 KB |
-| `P@ssw0rd2024!`                             |  8.4 µs |   18.2 KB |
-| `Gx7$Mq2!Zr9@Lk4#`                          |  7.1 µs |   13.9 KB |
-| 34-character passphrase                     | 26.2 µs |   34.9 KB |
-| 128 random characters                       |  119 µs |   68.9 KB |
-| 128 characters of `ab` (adversarial repeat) |  348 µs |    132 KB |
-| 128 dense dictionary words (adversarial)    |  847 µs |    379 KB |
-| 128 l33t symbols (adversarial worst case)   |  2.4 ms |    1.3 MB |
+| `MeasureStrength` password                  |  `Both` | `Zxcvbn` | `Markov` | Allocated (`Both`) |
+| ------------------------------------------- | ------: | -------: | -------: | -----------------: |
+| `password`                                  |  3.5 µs |   2.7 µs |  0.76 µs |             8.2 KB |
+| `P@ssw0rd2024!`                             |  7.9 µs |   6.8 µs |   1.1 µs |            17.2 KB |
+| `Gx7$Mq2!Zr9@Lk4#`                          |  7.1 µs |   6.0 µs |   1.2 µs |            13.2 KB |
+| 34-character passphrase                     | 27.7 µs |  24.3 µs |   2.5 µs |            34.2 KB |
+| 512 random characters                       |  149 µs |   115 µs |    31 µs |            68.5 KB |
+| 512 characters of `ab` (adversarial repeat) |  373 µs |   346 µs |    34 µs |             132 KB |
+| 512 dense dictionary words (adversarial)    |  884 µs |   841 µs |    35 µs |             379 KB |
+| 512 l33t symbols (adversarial worst case)   |  2.4 ms |   2.3 ms |    32 µs |             1.3 MB |
 
-The first evaluation loads and verifies the embedded data (about 165 ms, 14 MiB retained).
+`Generate` takes 0.6 µs for 16 characters and 3.6 µs for 512 over `CharacterSets.All`, allocating only the
+`SecurePassword` and its pinned buffers.
+
+The first measurement loads and verifies the embedded data (about 165 ms, 14 MiB retained). `CheckBreachAsync` and
+`Generate` do not load it.

@@ -5,10 +5,10 @@
     <IsTrimmable>true</IsTrimmable>
     <PackageId>Passium</PackageId>
     <Title>Passium</Title>
-    <Description>Password strength estimation for high-assurance systems: a faithful, allocation-conscious port of zxcvbn 4.4.2 combined with a character-level Markov model and an optional Have I Been Pwned k-anonymity breach check, plus a NIST SP 800-63B-4 aligned password policy.</Description>
+    <Description>Simple, hardened password security for critical .NET systems: strength measurement with a zxcvbn 4.4.2 port and a character-level Markov model, a Have I Been Pwned k-anonymity breach check and a CSPRNG password generator.</Description>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageTags>password;password-strength;zxcvbn;markov;hibp;pwned-passwords;nist;800-63b;security</PackageTags>
+    <PackageTags>password;password-strength;password-generator;zxcvbn;markov;entropy;hibp;pwned-passwords;nist;800-63b;security</PackageTags>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <EnablePackageValidation>true</EnablePackageValidation>
     <IncludeSymbols>true</IncludeSymbols>

@@ -75,16 +75,16 @@ public sealed class InternalsTests
     internal void MarkovEstimatesAreMonotonicInBits()
     {
         MarkovModel model = MarkovModel.Shared;
-        double previous = model.EstimateGuessesLog10(0);
+        double previous = model.EstimateGuessesLog2(0);
         for (double bits = 0.25; bits < 400; bits += 0.25)
         {
-            double current = model.EstimateGuessesLog10(bits);
+            double current = model.EstimateGuessesLog2(bits);
             Assert.True(current >= previous, $"not monotonic at {bits} bits");
-            Assert.True(current <= (bits * Math.Log10(2)) + 1e-9, $"rank exceeds 1/p at {bits} bits");
+            Assert.True(current <= bits + 1e-9, $"rank exceeds 1/p at {bits} bits");
             previous = current;
         }
 
-        Assert.Equal(0, model.EstimateGuessesLog10(double.NaN));
+        Assert.Equal(0, model.EstimateGuessesLog2(double.NaN));
     }
 
     [Fact]
@@ -157,23 +157,23 @@ public sealed class InternalsTests
     }
 
     [Fact]
-    internal void GuessConversionFromLog10IsSafeForExtremeValues()
+    internal void GuessConversionFromLog2IsSafeForExtremeValues()
     {
-        Assert.Equal(0, PasswordStrengthResult.FromLog10(double.NaN));
-        Assert.Equal(1000, PasswordStrengthResult.FromLog10(3));
-        Assert.Equal(1, PasswordStrengthResult.FromLog10(0));
-        Assert.Equal(double.MaxValue, PasswordStrengthResult.FromLog10(400));
-        Assert.Equal(double.MaxValue, PasswordStrengthResult.FromLog10(double.PositiveInfinity));
+        Assert.Equal(0, StrengthAnalyzer.FromLog2(double.NaN));
+        Assert.Equal(1024, StrengthAnalyzer.FromLog2(10));
+        Assert.Equal(1, StrengthAnalyzer.FromLog2(0));
+        Assert.Equal(double.MaxValue, StrengthAnalyzer.FromLog2(1100));
+        Assert.Equal(double.MaxValue, StrengthAnalyzer.FromLog2(double.PositiveInfinity));
     }
 
     [Fact]
     internal void ScoreThresholdsMatchZxcvbnAndFailSafeOnNaN()
     {
-        Assert.Equal(PasswordScore.VeryWeak, ZxcvbnMath.GuessesToScore(1e3 + 4));
-        Assert.Equal(PasswordScore.Weak, ZxcvbnMath.GuessesToScore(1e3 + 5));
-        Assert.Equal(PasswordScore.Fair, ZxcvbnMath.GuessesToScore(1e6 + 5));
-        Assert.Equal(PasswordScore.Strong, ZxcvbnMath.GuessesToScore(1e8 + 5));
-        Assert.Equal(PasswordScore.VeryStrong, ZxcvbnMath.GuessesToScore(1e10 + 5));
-        Assert.Equal(PasswordScore.VeryWeak, ZxcvbnMath.GuessesToScore(double.NaN));
+        Assert.Equal(PasswordStrength.VeryWeak, ZxcvbnMath.GuessesToScore(1e3 + 4));
+        Assert.Equal(PasswordStrength.Weak, ZxcvbnMath.GuessesToScore(1e3 + 5));
+        Assert.Equal(PasswordStrength.Fair, ZxcvbnMath.GuessesToScore(1e6 + 5));
+        Assert.Equal(PasswordStrength.Strong, ZxcvbnMath.GuessesToScore(1e8 + 5));
+        Assert.Equal(PasswordStrength.VeryStrong, ZxcvbnMath.GuessesToScore(1e10 + 5));
+        Assert.Equal(PasswordStrength.VeryWeak, ZxcvbnMath.GuessesToScore(double.NaN));
     }
 }

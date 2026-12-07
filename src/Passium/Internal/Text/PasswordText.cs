@@ -27,41 +27,8 @@ internal static class PasswordText
         return true;
     }
 
-    public static int CountCodePoints(ReadOnlySpan<char> wellFormed)
+    public static SensitiveBuffer<char> Normalize(ReadOnlySpan<char> wellFormed, NormalizationForm form)
     {
-        int count = 0;
-        foreach (char c in wellFormed)
-        {
-            if (!char.IsLowSurrogate(c))
-            {
-                count++;
-            }
-        }
-
-        return count;
-    }
-
-    public static bool ContainsControlCharacters(ReadOnlySpan<char> text)
-    {
-        foreach (char c in text)
-        {
-            if (char.IsControl(c))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public static SensitiveBuffer<char> Normalize(ReadOnlySpan<char> wellFormed, PasswordNormalization normalization)
-    {
-        if (normalization == PasswordNormalization.None)
-        {
-            return Copy(wellFormed);
-        }
-
-        NormalizationForm form = normalization == PasswordNormalization.Nfkc ? NormalizationForm.FormKC : NormalizationForm.FormC;
         if (wellFormed.IsNormalized(form))
         {
             return Copy(wellFormed);

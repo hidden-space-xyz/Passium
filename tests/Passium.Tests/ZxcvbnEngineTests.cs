@@ -11,28 +11,28 @@ public sealed class ZxcvbnEngineTests
 {
     private const int ReferenceYear = 2026;
 
-    private static readonly ZxcvbnEngine Engine = new(ZxcvbnData.Shared, [], RecentYearPattern.Extended);
+    private static readonly ZxcvbnEngine Engine = new(ZxcvbnData.Shared, RecentYearPattern.Extended);
 
     [Fact]
-    internal void EmptyUserInputsProduceNoTrie()
+    internal void UserInputTriesAreMatchedAsDictionaries()
     {
-        Assert.Null(Engine.BuildUserInputs([]));
-        Assert.Null(Engine.BuildUserInputs(["", ""]));
-        Assert.Throws<ArgumentNullException>(() => Engine.BuildUserInputs(null!));
+        const string Password = "zorblaxquintar";
+        int userInputs = ZxcvbnData.Shared.DictionaryNames.Count;
+        RankedTrie trie = RankedTrie.Build([["", Password]], userInputs);
 
-        RankedTrie? trie = Engine.BuildUserInputs(["", "alice"]);
-        Assert.NotNull(trie);
-        Assert.True(trie.TryGetFirstEntry("alice", out TrieEntry entry));
-        Assert.Equal(new TrieEntry(Engine.UserInputsDictionaryIndex, 2), entry);
-        Assert.Equal(ZxcvbnEngine.UserInputsDictionaryName, Engine.GetDictionaryName(Engine.UserInputsDictionaryIndex));
-        Assert.Equal("passwords", Engine.GetDictionaryName(0));
+        ZxcvbnAnalysis plain = Engine.Analyze(Password, null, ReferenceYear);
+        ZxcvbnAnalysis withInputs = Engine.Analyze(Password, trie, ReferenceYear);
+
+        ZxcvbnMatch match = Assert.Single(withInputs.Sequence);
+        Assert.Equal(ZxcvbnPattern.Dictionary, match.Pattern);
+        Assert.Equal((userInputs, 2), (match.DictionaryIndex, match.Rank));
+        Assert.True(withInputs.Guesses < plain.Guesses);
     }
 
     [Fact]
-    internal void EngineRejectsMissingArguments()
+    internal void EngineRejectsMissingData()
     {
-        Assert.Throws<ArgumentNullException>(() => new ZxcvbnEngine(null!, [], RecentYearPattern.Legacy));
-        Assert.Throws<ArgumentNullException>(() => new ZxcvbnEngine(ZxcvbnData.Shared, null!, RecentYearPattern.Legacy));
+        Assert.Throws<ArgumentNullException>(() => new ZxcvbnEngine(null!, RecentYearPattern.Legacy));
     }
 
     [Theory]
@@ -106,7 +106,7 @@ public sealed class ZxcvbnEngineTests
 
         Assert.Equal(double.MaxValue, analysis.Guesses);
         Assert.True(double.IsFinite(analysis.GuessesLog10));
-        Assert.Equal(PasswordScore.VeryStrong, analysis.Score);
+        Assert.Equal(PasswordStrength.VeryStrong, analysis.Score);
         ZxcvbnMatch match = Assert.Single(analysis.Sequence);
         Assert.Equal(ZxcvbnPattern.Bruteforce, match.Pattern);
         Assert.Equal(password.Length, match.Length);

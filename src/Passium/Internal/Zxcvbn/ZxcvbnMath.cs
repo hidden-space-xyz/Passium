@@ -45,34 +45,34 @@ internal static class ZxcvbnMath
         return f;
     }
 
-    public static PasswordScore GuessesToScore(double guesses)
+    public static PasswordStrength GuessesToScore(double guesses)
     {
         const double Delta = 5;
         if (double.IsNaN(guesses))
         {
-            return PasswordScore.VeryWeak;
+            return PasswordStrength.VeryWeak;
         }
 
         if (guesses < 1e3 + Delta)
         {
-            return PasswordScore.VeryWeak;
+            return PasswordStrength.VeryWeak;
         }
 
         if (guesses < 1e6 + Delta)
         {
-            return PasswordScore.Weak;
+            return PasswordStrength.Weak;
         }
 
         if (guesses < 1e8 + Delta)
         {
-            return PasswordScore.Fair;
+            return PasswordStrength.Fair;
         }
 
         if (guesses < 1e10 + Delta)
         {
-            return PasswordScore.Strong;
+            return PasswordStrength.Strong;
         }
 
-        return PasswordScore.VeryStrong;
+        return PasswordStrength.VeryStrong;
     }
 }

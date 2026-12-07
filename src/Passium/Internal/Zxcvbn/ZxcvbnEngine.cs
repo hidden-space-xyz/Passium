@@ -6,56 +6,22 @@ internal enum RecentYearPattern
     Extended,
 }
 
+internal sealed record ZxcvbnAnalysis(
+    double Guesses,
+    double GuessesLog10,
+    PasswordStrength Score,
+    IReadOnlyList<ZxcvbnMatch> Sequence);
+
 internal sealed partial class ZxcvbnEngine
 {
-    public const string UserInputsDictionaryName = "user_inputs";
-
     private readonly ZxcvbnData _data;
-    private readonly RankedTrie? _customTrie;
-    private readonly string[] _dictionaryNames;
     private readonly RecentYearPattern _recentYearPattern;
 
-    public ZxcvbnEngine(ZxcvbnData data, IReadOnlyList<RankedWordList> customDictionaries, RecentYearPattern recentYearPattern)
+    public ZxcvbnEngine(ZxcvbnData data, RecentYearPattern recentYearPattern)
     {
         ArgumentNullException.ThrowIfNull(data);
-        ArgumentNullException.ThrowIfNull(customDictionaries);
         _data = data;
         _recentYearPattern = recentYearPattern;
-
-        var names = new List<string>(data.DictionaryNames);
-        if (customDictionaries.Count > 0)
-        {
-            var lists = new IReadOnlyList<string>[customDictionaries.Count];
-            for (int d = 0; d < customDictionaries.Count; d++)
-            {
-                names.Add(customDictionaries[d].Name);
-                lists[d] = customDictionaries[d].Words;
-            }
-
-            _customTrie = RankedTrie.Build(lists, data.DictionaryNames.Count);
-        }
-
-        names.Add(UserInputsDictionaryName);
-        _dictionaryNames = [.. names];
-        UserInputsDictionaryIndex = _dictionaryNames.Length - 1;
-    }
-
-    public int UserInputsDictionaryIndex { get; }
-
-    public ZxcvbnData Data => _data;
-
-    public string GetDictionaryName(int dictionaryIndex) => _dictionaryNames[dictionaryIndex];
-
-    public RankedTrie? BuildUserInputs(IReadOnlyList<string> lowercaseInputs)
-    {
-        ArgumentNullException.ThrowIfNull(lowercaseInputs);
-        if (lowercaseInputs.Count == 0)
-        {
-            return null;
-        }
-
-        RankedTrie trie = RankedTrie.Build([lowercaseInputs], UserInputsDictionaryIndex);
-        return trie.IsEmpty ? null : trie;
     }
 
     public ZxcvbnAnalysis Analyze(ReadOnlySpan<char> password, RankedTrie? userInputs, int referenceYear)
@@ -63,27 +29,7 @@ internal sealed partial class ZxcvbnEngine
         var context = new AnalysisContext(userInputs, referenceYear);
         List<ZxcvbnMatch> matches = Omnimatch(password, context);
         ScoredSequence scored = MostGuessableMatchSequence(password, matches, context, excludeAdditive: false);
-        PasswordScore score = ZxcvbnMath.GuessesToScore(scored.Guesses);
-        ZxcvbnFeedbackResult feedback = ZxcvbnFeedback.GetFeedback(this, password, score, scored.Sequence);
-
-        bool wholeDictionary = false;
-        bool wholeUserInput = false;
-        foreach (ZxcvbnMatch match in matches)
-        {
-            if (match.Pattern == ZxcvbnPattern.Dictionary && match.I == 0 && match.J == password.Length - 1)
-            {
-                if (match.DictionaryIndex == UserInputsDictionaryIndex)
-                {
-                    wholeUserInput = true;
-                }
-                else
-                {
-                    wholeDictionary = true;
-                }
-            }
-        }
-
-        return new ZxcvbnAnalysis(scored.Guesses, ZxcvbnMath.Log10(scored.Guesses), score, scored.Sequence, feedback, wholeDictionary, wholeUserInput);
+        return new ZxcvbnAnalysis(scored.Guesses, ZxcvbnMath.Log10(scored.Guesses), ZxcvbnMath.GuessesToScore(scored.Guesses), scored.Sequence);
     }
 
     internal List<ZxcvbnMatch> Omnimatch(ReadOnlySpan<char> password, AnalysisContext context)

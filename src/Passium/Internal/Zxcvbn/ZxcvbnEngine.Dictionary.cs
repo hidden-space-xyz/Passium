@@ -41,11 +41,6 @@ internal sealed partial class ZxcvbnEngine
         for (int i = 0; i < lower.Length; i++)
         {
             WalkTrie(_data.Trie, lower, i, hits);
-            if (_customTrie is not null)
-            {
-                WalkTrie(_customTrie, lower, i, hits);
-            }
-
             if (userInputs is not null)
             {
                 WalkTrie(userInputs, lower, i, hits);
