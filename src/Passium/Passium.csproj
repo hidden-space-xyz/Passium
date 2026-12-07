@@ -10,6 +10,8 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>password;password-strength;password-generator;zxcvbn;markov;entropy;hibp;pwned-passwords;nist;800-63b;security</PackageTags>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <RepositoryUrl>https://github.com/hidden-space-xyz/Passium</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <EnablePackageValidation>true</EnablePackageValidation>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>

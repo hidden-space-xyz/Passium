@@ -78,6 +78,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      packages: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -102,6 +103,21 @@ jobs:
         with:
           name: nuget-packages
           path: assets
+      - name: Set up .NET
+        if: steps.current.outputs.changed == 'true'
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish to GitHub Packages
+        if: steps.current.outputs.changed == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          dotnet nuget push "assets/Passium.${VERSION}.nupkg"
+          --source "https://nuget.pkg.github.com/${GITHUB_REPOSITORY_OWNER}/index.json"
+          --api-key "$GITHUB_TOKEN"
+          --no-symbols
+          --skip-duplicate
       - name: Create GitHub release
         if: steps.current.outputs.changed == 'true'
         env:
@@ -125,8 +141,8 @@ jobs:
           | \`Passium.${VERSION}.nupkg\` | Library |
           | \`Passium.${VERSION}.snupkg\` | Debug symbols |
 
-          Put both files in a folder and install with
-          \`dotnet add package Passium --version ${VERSION} --source <folder>\`.
+          The package is also published to the GitHub Packages NuGet feed
+          \`https://nuget.pkg.github.com/${GITHUB_REPOSITORY_OWNER}/index.json\`.
           Verify a download with \`gh attestation verify <asset> --repo ${GITHUB_REPOSITORY}\`.
           EOF
           args=()

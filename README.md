@@ -100,21 +100,35 @@ Passwords are taken as `ReadOnlySpan<char>`, so a `string`, a `char[]` you clear
 
 ## ⬇️ Download
 
-Grab the package from the [latest release](https://github.com/hidden-space-xyz/Passium/releases/latest).
-Packages are not published to nuget.org:
+Packages are published to the GitHub Packages NuGet feed, not to nuget.org. GitHub Packages asks for credentials
+even for public packages: a [personal access token (classic)](https://github.com/settings/tokens) with the
+`read:packages` scope, or `GITHUB_TOKEN` in GitHub Actions. Map Passium to the feed in your `nuget.config`:
 
-| Asset                      | Content       |
-| -------------------------- | ------------- |
-| `Passium.<version>.nupkg`  | Library       |
-| `Passium.<version>.snupkg` | Debug symbols |
-
-Put both files in a folder and add it as a package source:
-
-```bash
-dotnet add package Passium --version <version> --source <folder>
+```xml
+<configuration>
+  <packageSources>
+    <add key="github" value="https://nuget.pkg.github.com/hidden-space-xyz/index.json" />
+  </packageSources>
+  <packageSourceMapping>
+    <packageSource key="nuget.org">
+      <package pattern="*" />
+    </packageSource>
+    <packageSource key="github">
+      <package pattern="Passium" />
+    </packageSource>
+  </packageSourceMapping>
+</configuration>
 ```
 
-Every asset carries a signed build provenance attestation:
+Keep the token out of the repository: store it in your user-level NuGet configuration, or set the
+`NuGetPackageSourceCredentials_github` environment variable to `Username=<user>;Password=<token>`. Then:
+
+```bash
+dotnet add package Passium --version <version>
+```
+
+The [releases](https://github.com/hidden-space-xyz/Passium/releases/latest) also attach the package and its debug
+symbols (`Passium.<version>.nupkg` and `Passium.<version>.snupkg`), each with a signed build provenance attestation:
 `gh attestation verify <asset> --repo hidden-space-xyz/Passium`.
 
 ## 🔒 Security
