@@ -1,20 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <RootNamespace>Passium</RootNamespace>
-    <AssemblyName>Passium</AssemblyName>
-    <AnalysisLevel>latest-all</AnalysisLevel>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
-    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <IsAotCompatible>true</IsAotCompatible>
     <IsTrimmable>true</IsTrimmable>
-    <InvariantGlobalization>false</InvariantGlobalization>
-    <Version>1.0.0</Version>
     <PackageId>Passium</PackageId>
     <Title>Passium</Title>
     <Description>Password strength estimation for high-assurance systems: a faithful, allocation-conscious port of zxcvbn 4.4.2 combined with a character-level Markov model and an optional Have I Been Pwned k-anonymity breach check, plus a NIST SP 800-63B-4 aligned password policy.</Description>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>password;password-strength;zxcvbn;markov;hibp;pwned-passwords;nist;800-63b;security</PackageTags>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
@@ -22,8 +14,6 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
-    <NeutralLanguage>en</NeutralLanguage>
-    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
   </PropertyGroup>
 
   <ItemGroup>

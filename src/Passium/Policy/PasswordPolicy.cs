@@ -1,4 +1,4 @@
-namespace Passium;
+namespace Passium.Policy;
 
 /// <summary>
 /// Password acceptance rules aligned with NIST SP 800-63B-4 section 3.1.1.2 and OWASP ASVS 5.0 section 6.2.
@@ -26,7 +26,7 @@ public sealed class PasswordPolicy
 
     /// <summary>
     /// Gets a value indicating whether a breach check must have been performed. When <see langword="true"/>,
-    /// synchronous validation or an evaluator without an <see cref="IBreachedPasswordChecker"/> always fails with
+    /// synchronous validation or an evaluator without an <see cref="Breach.IBreachedPasswordChecker"/> always fails with
     /// <see cref="PasswordPolicyViolation.BreachCheckNotPerformed"/>. Defaults to <see langword="false"/>.
     /// </summary>
     public bool RequireBreachCheck { get; init; }

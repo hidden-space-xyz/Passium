@@ -1,7 +1,8 @@
 # Third-party notices
 
-Passium is licensed under the MIT License (see `LICENSE`). It contains a port of an algorithm and data from the
-projects listed below, distributed under their own licenses.
+Passium is licensed under the GNU General Public License v3.0 (see `LICENSE`). It contains a port of an algorithm
+and data from the projects listed below, which remain available under their own MIT licenses; their notices must
+accompany every copy of Passium.
 
 ## zxcvbn
 

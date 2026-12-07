@@ -3,14 +3,19 @@ using System.Text;
 using Passium.Internal;
 using Passium.Internal.Data;
 using Passium.Internal.Markov;
+using Passium.Internal.Text;
 using Passium.Internal.Zxcvbn;
 
 namespace Passium.Tests;
 
+/// <summary>
+/// Unit tests for the internal building blocks: embedded data integrity, the ranked trie, the Markov model,
+/// keyboard-layout transliteration, guess conversions and the zeroing of sensitive buffers.
+/// </summary>
 public sealed class InternalsTests
 {
     [Fact]
-    public void EmbeddedZxcvbnDataIsComplete()
+    internal void EmbeddedZxcvbnDataIsComplete()
     {
         ZxcvbnData data = ZxcvbnData.Shared;
         Assert.Equal(["passwords", "english_wikipedia", "female_names", "surnames", "us_tv_and_film", "male_names"], data.DictionaryNames);
@@ -24,7 +29,7 @@ public sealed class InternalsTests
     }
 
     [Fact]
-    public void TrieKeepsDictionaryOrderAndLastRankForDuplicates()
+    internal void TrieKeepsDictionaryOrderAndLastRankForDuplicates()
     {
         RankedTrie trie = RankedTrie.Build([["alpha", "beta", "alpha"], ["beta"]], 3);
         Assert.True(trie.TryGetFirstEntry("alpha", out TrieEntry alpha));
@@ -41,7 +46,7 @@ public sealed class InternalsTests
     }
 
     [Fact]
-    public void ContainerRoundTripsAndRejectsTampering()
+    internal void ContainerRoundTripsAndRejectsTampering()
     {
         byte[] payload = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat("passium", 1000)));
         byte[] container = DataContainer.Pack("TEST"u8, payload);
@@ -58,7 +63,7 @@ public sealed class InternalsTests
     }
 
     [Fact]
-    public void EmbeddedResourcesFailClosedOnDigestMismatch()
+    internal void EmbeddedResourcesFailClosedOnDigestMismatch()
     {
         byte[] wrongDigest = new byte[SHA256.HashSizeInBytes];
         Assert.Throws<InvalidDataException>(() => EmbeddedData.LoadVerifiedPayload(EmbeddedData.ZxcvbnResourceName, wrongDigest, ZxcvbnDataFormat.Kind));
@@ -67,7 +72,7 @@ public sealed class InternalsTests
     }
 
     [Fact]
-    public void MarkovEstimatesAreMonotonicInBits()
+    internal void MarkovEstimatesAreMonotonicInBits()
     {
         MarkovModel model = MarkovModel.Shared;
         double previous = model.EstimateGuessesLog10(0);
@@ -83,7 +88,7 @@ public sealed class InternalsTests
     }
 
     [Fact]
-    public void MarkovModelIsAProperProbabilityDistribution()
+    internal void MarkovModelIsAProperProbabilityDistribution()
     {
         MarkovModelData data = MarkovModelFormat.Deserialize(EmbeddedData.LoadVerifiedPayload(EmbeddedData.MarkovResourceName, EmbeddedResourceDigests.Markov, MarkovModelFormat.Kind));
         var scorer = new MarkovScorer(data);
@@ -110,7 +115,7 @@ public sealed class InternalsTests
     }
 
     [Fact]
-    public void MarkovSymbolsCoverPrintableAsciiAndOther()
+    internal void MarkovSymbolsCoverPrintableAsciiAndOther()
     {
         Assert.Equal(1, MarkovSymbols.FromRune(new Rune(' ')));
         Assert.Equal(95, MarkovSymbols.FromRune(new Rune('~')));
@@ -120,7 +125,7 @@ public sealed class InternalsTests
     }
 
     [Fact]
-    public void MarkovRatesCommonPasswordsBelowRandomOnes()
+    internal void MarkovRatesCommonPasswordsBelowRandomOnes()
     {
         MarkovModel model = MarkovModel.Shared;
         Assert.True(model.ComputeBits("password") < model.ComputeBits("q7#Vz!2kP0"));
@@ -128,7 +133,7 @@ public sealed class InternalsTests
     }
 
     [Fact]
-    public void SensitiveBuffersAreZeroedOnDispose()
+    internal void SensitiveBuffersAreZeroedOnDispose()
     {
         var buffer = new SensitiveBuffer<char>(8);
         "secret!!".AsSpan().CopyTo(buffer.Span);
@@ -140,7 +145,29 @@ public sealed class InternalsTests
     }
 
     [Fact]
-    public void ScoreThresholdsMatchZxcvbnAndFailSafeOnNaN()
+    internal void KeyboardTransliterationMapsOnlyNonLatinKeys()
+    {
+        const string Source = "пароль-123 ΑΒ é";
+        Span<char> mapped = stackalloc char[Source.Length];
+        KeyboardLayouts.MapToQwerty(Source, mapped);
+        Assert.Equal("gfhjkm-123 AB é", mapped.ToString());
+        Assert.True(KeyboardLayouts.ContainsMappableCharacters("abcй"));
+        Assert.False(KeyboardLayouts.ContainsMappableCharacters("abc-123 é"));
+        Assert.False(KeyboardLayouts.ContainsMappableCharacters(string.Empty));
+    }
+
+    [Fact]
+    internal void GuessConversionFromLog10IsSafeForExtremeValues()
+    {
+        Assert.Equal(0, PasswordStrengthResult.FromLog10(double.NaN));
+        Assert.Equal(1000, PasswordStrengthResult.FromLog10(3));
+        Assert.Equal(1, PasswordStrengthResult.FromLog10(0));
+        Assert.Equal(double.MaxValue, PasswordStrengthResult.FromLog10(400));
+        Assert.Equal(double.MaxValue, PasswordStrengthResult.FromLog10(double.PositiveInfinity));
+    }
+
+    [Fact]
+    internal void ScoreThresholdsMatchZxcvbnAndFailSafeOnNaN()
     {
         Assert.Equal(PasswordScore.VeryWeak, ZxcvbnMath.GuessesToScore(1e3 + 4));
         Assert.Equal(PasswordScore.Weak, ZxcvbnMath.GuessesToScore(1e3 + 5));

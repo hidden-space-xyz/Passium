@@ -1,3 +1,5 @@
+using Passium.Feedback;
+
 namespace Passium.Internal.Zxcvbn;
 
 internal sealed record ZxcvbnFeedbackResult(FeedbackWarning Warning, IReadOnlyList<FeedbackSuggestion> Suggestions);

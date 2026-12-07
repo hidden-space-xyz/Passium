@@ -1,0 +1,138 @@
+name: Package Release
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  LIBRARY_PROJECT: src/Passium/Passium.csproj
+
+jobs:
+  version:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.meta.outputs.changed }}
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      previous: ${{ steps.meta.outputs.previous }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Resolve release version
+        id: meta
+        run: node .github/scripts/release-version.mjs
+
+  build:
+    needs: version
+    if: needs.version.outputs.changed == 'true'
+    name: Pack NuGet package
+    runs-on: ubuntu-latest
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: |
+            Directory.Packages.props
+            **/*.csproj
+      - name: Pack library and symbols
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: >-
+          dotnet pack "$LIBRARY_PROJECT"
+          --configuration Release
+          --output artifacts
+          -p:ContinuousIntegrationBuild=true
+          -p:Version="$VERSION"
+      - name: Attest build provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: artifacts/*
+      - name: Upload NuGet packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: nuget-packages
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: [version, build]
+    if: needs.version.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Recheck version before publishing the release
+        id: current
+        run: node .github/scripts/release-version.mjs
+      - name: Verify the prepared version is still current
+        env:
+          CURRENT_VERSION: ${{ steps.current.outputs.version }}
+        run: test "$CURRENT_VERSION" = "$VERSION"
+      - name: Download NuGet packages
+        if: steps.current.outputs.changed == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: nuget-packages
+          path: assets
+      - name: Create GitHub release
+        if: steps.current.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.version.outputs.tag }}
+          PREVIOUS_TAG: ${{ needs.version.outputs.previous }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          packages=(assets/*.nupkg assets/*.snupkg)
+          if [ "${#packages[@]}" -ne 2 ]; then
+            echo "::error::Expected the package and its symbols, found ${#packages[@]} files."
+            exit 1
+          fi
+          notes="$RUNNER_TEMP/release-notes.md"
+          cat > "$notes" <<EOF
+          ## NuGet packages
+
+          | File | Content |
+          | --- | --- |
+          | \`Passium.${VERSION}.nupkg\` | Library |
+          | \`Passium.${VERSION}.snupkg\` | Debug symbols |
+
+          Put both files in a folder and install with
+          \`dotnet add package Passium --version ${VERSION} --source <folder>\`.
+          Verify a download with \`gh attestation verify <asset> --repo ${GITHUB_REPOSITORY}\`.
+          EOF
+          args=()
+          if [[ -n "$PREVIOUS_TAG" ]]; then
+            args+=(--notes-start-tag "$PREVIOUS_TAG")
+          fi
+          gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" \
+            --title "Passium $RELEASE_TAG" --generate-notes \
+            --notes-file "$notes" "${args[@]}" "${packages[@]}"

@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Passium;
+namespace Passium.Feedback;
 
 /// <summary>
 /// Localized texts for <see cref="FeedbackWarning"/> and <see cref="FeedbackSuggestion"/>. English texts match

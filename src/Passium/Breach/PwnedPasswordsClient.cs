@@ -10,7 +10,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Passium.Internal;
 
-namespace Passium;
+namespace Passium.Breach;
 
 /// <summary>
 /// Checks passwords against the Have I Been Pwned Pwned Passwords corpus using the k-anonymity range API.

@@ -1,4 +1,4 @@
-namespace Passium;
+namespace Passium.Feedback;
 
 /// <summary>
 /// An actionable suggestion to strengthen a password. Use <see cref="FeedbackText"/> to obtain a localized message.

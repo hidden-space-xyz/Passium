@@ -1,9 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using Passium.Breach;
+using Passium.Feedback;
 using Passium.Internal;
 using Passium.Internal.Markov;
 using Passium.Internal.Text;
 using Passium.Internal.Zxcvbn;
+using Passium.Policy;
 
 namespace Passium;
 

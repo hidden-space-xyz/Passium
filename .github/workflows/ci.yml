@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  quality:
+    name: Build, test and quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: |
+            Directory.Packages.props
+            **/*.csproj
+            .config/dotnet-tools.json
+      - name: Restore dependencies and tools
+        run: |
+          dotnet restore Passium.slnx
+          dotnet tool restore
+      - name: Build library
+        run: dotnet build Passium.slnx --configuration Release --no-restore
+      - name: Tests with coverage
+        run: >-
+          dotnet test tests/Passium.Tests/Passium.Tests.csproj
+          --configuration Release --no-build --no-restore
+          --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
+          --coverage-settings tests/Passium.Tests/CodeCoverage.config
+          --results-directory TestResults/coverage
+      - name: Report and enforce library coverage >= 95%
+        run: |
+          dotnet reportgenerator "-reports:TestResults/coverage/*.cobertura.xml" -targetdir:TestResults/coverage/report "-reporttypes:JsonSummary;MarkdownSummaryGithub"
+          cat TestResults/coverage/report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+          dotnet run --file scripts/check-coverage.cs -- TestResults/coverage/report/Summary.json 95
+      - name: Verify formatting
+        run: dotnet format whitespace Passium.slnx --verify-no-changes --no-restore
+
+  release:
+    needs: quality
+    uses: ./.github/workflows/release.yml
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write

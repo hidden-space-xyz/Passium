@@ -1,4 +1,4 @@
-namespace Passium;
+namespace Passium.Breach;
 
 /// <summary>Configuration for <see cref="PwnedPasswordsClient"/>.</summary>
 public sealed class PwnedPasswordsClientOptions

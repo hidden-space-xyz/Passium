@@ -1,4 +1,4 @@
-namespace Passium;
+namespace Passium.Policy;
 
 /// <summary>Reason why a password was rejected by a <see cref="PasswordPolicy"/>.</summary>
 public enum PasswordPolicyViolation

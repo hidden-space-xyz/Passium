@@ -1,8 +1,13 @@
 using System.Globalization;
 using System.Text.Json;
+using Passium.Feedback;
 
 namespace Passium.Tests;
 
+/// <summary>
+/// Parity tests that replay the zxcvbn 4.4.2 reference vectors and require identical guesses, scores,
+/// patterns and feedback.
+/// </summary>
 public sealed class ZxcvbnParityTests
 {
     private const double RelativeTolerance = 1e-9;
@@ -10,13 +15,13 @@ public sealed class ZxcvbnParityTests
     private static readonly Lazy<(int ReferenceYear, JsonElement[] Vectors)> Data = new(Load);
 
     [Fact]
-    public void VectorsAreLoaded()
+    internal void VectorsAreLoaded()
     {
         Assert.True(Data.Value.Vectors.Length >= 4000);
     }
 
     [Fact]
-    public void AllVectorsMatchReferenceImplementation()
+    internal void AllVectorsMatchReferenceImplementation()
     {
         (int referenceYear, JsonElement[] vectors) = Data.Value;
         var evaluator = new PasswordStrengthEvaluator(new PassiumOptions

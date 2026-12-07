@@ -1,4 +1,4 @@
-namespace Passium;
+namespace Passium.Breach;
 
 /// <summary>
 /// Checks whether a password appears in a corpus of compromised passwords, for example the Have I Been Pwned

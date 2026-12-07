@@ -1,4 +1,4 @@
-namespace Passium;
+namespace Passium.Policy;
 
 /// <summary>Outcome of validating a password against a <see cref="PasswordPolicy"/>.</summary>
 public sealed class PasswordValidationResult

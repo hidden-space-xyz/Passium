@@ -1,7 +1,13 @@
 using System.Globalization;
+using Passium.Feedback;
+using Passium.Policy;
 
 namespace Passium.Tests;
 
+/// <summary>
+/// Unit tests for <see cref="PasswordStrengthEvaluator"/>: scoring, normalization, alternative forms, context
+/// words, word lists, result secrecy and localized feedback.
+/// </summary>
 public sealed class EvaluatorTests
 {
     private static readonly PasswordStrengthEvaluator Default = new();
@@ -16,7 +22,7 @@ public sealed class EvaluatorTests
     [InlineData("abcdefghijklmnopqrstuvwxyz")]
     [InlineData("aaaaaaaaaaaaaaaaaaaa")]
     [InlineData("1qaz2wsx3edc")]
-    public void CommonPatternsAreWeak(string password)
+    internal void CommonPatternsAreWeak(string password)
     {
         PasswordStrengthResult result = Default.Evaluate(password);
         Assert.True(result.Score <= PasswordScore.Weak, $"{password}: {result}");
@@ -26,7 +32,7 @@ public sealed class EvaluatorTests
     [InlineData("Wq8#vL2!pZ7@kR4$xN1&")]
     [InlineData("glacier-tumbleweed-oxidize-pancreas-violin")]
     [InlineData("Gx7$Mq2!Zr9@Lk4#")]
-    public void HighEntropyPasswordsAreVeryStrong(string password)
+    internal void HighEntropyPasswordsAreVeryStrong(string password)
     {
         PasswordStrengthResult result = Default.Evaluate(password);
         Assert.Equal(PasswordScore.VeryStrong, result.Score);
@@ -40,7 +46,7 @@ public sealed class EvaluatorTests
     [InlineData("zxcvbnm123")]
     [InlineData("abcdefghijklmnopqrstuvwxyz")]
     [InlineData("Ñandú-2024-Madrid")]
-    public void CombinedEstimateIsTheMinimumOfBothEstimators(string password)
+    internal void CombinedEstimateIsTheMinimumOfBothEstimators(string password)
     {
         PasswordStrengthResult result = Default.Evaluate(password);
         Assert.Equal(Math.Min(result.Zxcvbn.GuessesLog10, result.Markov.GuessesLog10), result.GuessesLog10, 12);
@@ -51,14 +57,14 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void SequenceIsHiddenByDefault()
+    internal void SequenceIsHiddenByDefault()
     {
         PasswordStrengthResult result = Default.Evaluate("password2024");
         Assert.Empty(result.Zxcvbn.Sequence);
     }
 
     [Fact]
-    public void PatternDetailLevelDoesNotExposePasswordFragments()
+    internal void PatternDetailLevelDoesNotExposePasswordFragments()
     {
         var evaluator = new PasswordStrengthEvaluator(new PassiumOptions { MatchDetails = MatchDetailLevel.Patterns });
         PasswordStrengthResult result = evaluator.Evaluate("Password13/03/1997qwerty");
@@ -83,7 +89,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void FullDetailLevelExposesFragments()
+    internal void FullDetailLevelExposesFragments()
     {
         var evaluator = new PasswordStrengthEvaluator(new PassiumOptions { MatchDetails = MatchDetailLevel.Full });
         PasswordStrengthResult result = evaluator.Evaluate("p4ssw0rd");
@@ -94,7 +100,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void ResultsNeverRenderThePassword()
+    internal void ResultsNeverRenderThePassword()
     {
         const string Secret = "MySecretValue#2024";
         var evaluator = new PasswordStrengthEvaluator(new PassiumOptions { MatchDetails = MatchDetailLevel.Patterns });
@@ -110,7 +116,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void CyrillicAndGreekKeyboardWalksAreDetected()
+    internal void CyrillicAndGreekKeyboardWalksAreDetected()
     {
         const string CyrillicRow = "йцукенгшщзхъфыв";
         PasswordStrengthResult result = Default.Evaluate(CyrillicRow);
@@ -125,7 +131,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void TruncationIsReportedForTheFormThatWasAnalysed()
+    internal void TruncationIsReportedForTheFormThatWasAnalysed()
     {
         string halfWidth = string.Concat(Enumerable.Repeat(new string([(char)0xFF76, (char)0xFF9E]), 70));
         PasswordStrengthResult result = Default.Evaluate(halfWidth);
@@ -138,7 +144,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void OversizedAndExcessiveContextWordsDoNotThrow()
+    internal void OversizedAndExcessiveContextWordsDoNotThrow()
     {
         string[] context = [.. Enumerable.Range(0, 400).Select(k => new string((char)('a' + (k % 26)), 300 + k))];
         PasswordStrengthResult result = Default.Evaluate("glacier-tumbleweed-oxidize", context);
@@ -146,7 +152,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void OversizedInputIsRejectedWithoutEchoingIt()
+    internal void OversizedInputIsRejectedWithoutEchoingIt()
     {
         string huge = new('x', 5000);
         ArgumentException exception = Assert.Throws<ArgumentException>(() => Default.Evaluate(huge));
@@ -154,14 +160,14 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void MalformedUtf16IsRejected()
+    internal void MalformedUtf16IsRejected()
     {
         string loneSurrogate = "abc" + (char)0xD800 + "def";
         Assert.Throws<ArgumentException>(() => Default.Evaluate(loneSurrogate));
     }
 
     [Fact]
-    public void LongPasswordsAreAnalysedOnAPrefix()
+    internal void LongPasswordsAreAnalysedOnAPrefix()
     {
         string password = string.Concat(Enumerable.Repeat("Zq9!vR2#", 40));
         PasswordStrengthResult result = Default.Evaluate(password);
@@ -171,7 +177,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void TruncationNeverSplitsSurrogatePairs()
+    internal void TruncationNeverSplitsSurrogatePairs()
     {
         string emoji = char.ConvertFromUtf32(0x1F511);
         string password = new string('a', 127) + emoji + "tail";
@@ -180,7 +186,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void CompatibilityFormDefeatsFullWidthLookalikes()
+    internal void CompatibilityFormDefeatsFullWidthLookalikes()
     {
         string fullWidth = string.Concat("password".Select(c => (char)(c - 'a' + 0xFF41)));
         PasswordStrengthResult result = Default.Evaluate(fullWidth);
@@ -192,7 +198,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void CanonicallyEquivalentPasswordsAreEvaluatedIdentically()
+    internal void CanonicallyEquivalentPasswordsAreEvaluatedIdentically()
     {
         string composed = "Caf" + (char)0x00E9 + "-sol-2019";
         string decomposed = "Cafe" + (char)0x0301 + "-sol-2019";
@@ -200,7 +206,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void ContextWordsReduceStrength()
+    internal void ContextWordsReduceStrength()
     {
         const string Password = "jonathan.hargreaves";
         PasswordStrengthResult without = Default.Evaluate(Password);
@@ -209,7 +215,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void ContextWordsAreExpandedIntoParts()
+    internal void ContextWordsAreExpandedIntoParts()
     {
         var expanded = new PasswordStrengthEvaluator(new PassiumOptions { MatchDetails = MatchDetailLevel.Patterns });
         var whole = new PasswordStrengthEvaluator(new PassiumOptions { MatchDetails = MatchDetailLevel.Patterns, ExpandContextWords = false });
@@ -221,7 +227,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void AdditionalWordListsAreMatched()
+    internal void AdditionalWordListsAreMatched()
     {
         var evaluator = new PasswordStrengthEvaluator(new PassiumOptions
         {
@@ -235,7 +241,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void AdditionalWordListsAreNormalizedLikePasswords()
+    internal void AdditionalWordListsAreNormalizedLikePasswords()
     {
         string decomposed = "pe" + (char)0x0301 + "rez-ferna" + (char)0x0301 + "ndez";
         string composed = "p" + (char)0x00E9 + "rez-fern" + (char)0x00E1 + "ndez";
@@ -250,7 +256,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void ReservedOrDuplicateWordListNamesAreRejected()
+    internal void ReservedOrDuplicateWordListNamesAreRejected()
     {
         Assert.Throws<ArgumentException>(() => new RankedWordList("passwords", ["x"]));
         Assert.Throws<ArgumentException>(() => new RankedWordList("bad name", ["x"]));
@@ -261,7 +267,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void RecentYearsAfter2019AreRecognizedByDefault()
+    internal void RecentYearsAfter2019AreRecognizedByDefault()
     {
         var modern = new PasswordStrengthEvaluator(new PassiumOptions { MatchDetails = MatchDetailLevel.Patterns, TimeProvider = FixedTimeProvider.ForYear(2026) });
         var legacy = new PasswordStrengthEvaluator(new PassiumOptions { MatchDetails = MatchDetailLevel.Patterns, TimeProvider = FixedTimeProvider.ForYear(2026), RecognizeRecentYearsAfter2019 = false });
@@ -270,7 +276,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void ReferenceYearComesFromTheTimeProvider()
+    internal void ReferenceYearComesFromTheTimeProvider()
     {
         var past = new PasswordStrengthEvaluator(new PassiumOptions { TimeProvider = FixedTimeProvider.ForYear(1990) });
         var future = new PasswordStrengthEvaluator(new PassiumOptions { TimeProvider = FixedTimeProvider.ForYear(2090) });
@@ -278,7 +284,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void ObjectPrototypeNamesAreOrdinaryDictionaryWords()
+    internal void ObjectPrototypeNamesAreOrdinaryDictionaryWords()
     {
         var evaluator = new PasswordStrengthEvaluator(new PassiumOptions { MatchDetails = MatchDetailLevel.Patterns });
         PatternMatch match = Assert.Single(evaluator.Evaluate("constructor").Zxcvbn.Sequence);
@@ -287,7 +293,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void FeedbackIsLocalized()
+    internal void FeedbackIsLocalized()
     {
         PasswordStrengthResult result = Default.Evaluate("password");
         Assert.Equal(FeedbackWarning.TopTenPassword, result.Feedback.Warning);
@@ -296,7 +302,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void EveryFeedbackCodeHasEnglishAndSpanishText()
+    internal void EveryFeedbackCodeHasEnglishAndSpanishText()
     {
         foreach (FeedbackWarning warning in Enum.GetValues<FeedbackWarning>().Where(w => w != FeedbackWarning.None))
         {
@@ -312,7 +318,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void StrongResultsCarryNoFeedback()
+    internal void StrongResultsCarryNoFeedback()
     {
         PasswordStrengthResult result = Default.Evaluate("glacier-tumbleweed-oxidize-pancreas-violin");
         Assert.Equal(FeedbackWarning.None, result.Feedback.Warning);
@@ -320,7 +326,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void EvaluationIsThreadSafeAndDeterministic()
+    internal void EvaluationIsThreadSafeAndDeterministic()
     {
         string[] passwords = [.. Enumerable.Range(0, 400).Select(k => $"Summer{k % 37}!{k * 7919 % 1000}qwerty{k}")];
         double[] sequential = [.. passwords.Select(p => Default.Evaluate(p).GuessesLog10)];
@@ -330,7 +336,7 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void InvalidOptionsAreRejected()
+    internal void InvalidOptionsAreRejected()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new PasswordStrengthEvaluator(new PassiumOptions { MaxAnalyzedLength = 8 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PasswordStrengthEvaluator(new PassiumOptions { MaxAnalyzedLength = 1000 }));
@@ -339,7 +345,98 @@ public sealed class EvaluatorTests
     }
 
     [Fact]
-    public void CrackTimesDeriveFromCombinedGuesses()
+    internal void MissingOrUndefinedOptionValuesAreRejected()
+    {
+        Assert.Throws<ArgumentNullException>(() => new PasswordStrengthEvaluator(null!));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PasswordStrengthEvaluator(new PassiumOptions { MatchDetails = (MatchDetailLevel)7 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PasswordStrengthEvaluator(new PassiumOptions { MaxInputLength = PassiumOptions.MaxInputLengthLimit + 1 }));
+        Assert.Throws<ArgumentException>(() => new PasswordStrengthEvaluator(new PassiumOptions { AdditionalWordLists = null! }));
+        Assert.Throws<ArgumentException>(() => new PasswordStrengthEvaluator(new PassiumOptions { AdditionalWordLists = [new RankedWordList("corporate", ["x"]), null!] }));
+        Assert.Throws<ArgumentException>(() => new PasswordStrengthEvaluator(new PassiumOptions { TimeProvider = null! }));
+    }
+
+    [Fact]
+    internal void WordListsFollowTheConfiguredNormalization()
+    {
+        string fullWidth = string.Concat("quintrovex".Select(c => (char)(c - 'a' + 0xFF41)));
+        RankedWordList list = new("corporate", [fullWidth]);
+
+        var compatibility = new PasswordStrengthEvaluator(new PassiumOptions
+        {
+            Normalization = PasswordNormalization.Nfkc,
+            MatchDetails = MatchDetailLevel.Patterns,
+            AdditionalWordLists = [list],
+        });
+        PatternMatch match = Assert.Single(compatibility.Evaluate("quintrovex").Zxcvbn.Sequence);
+        Assert.Equal("corporate", match.DictionaryName);
+
+        var verbatim = new PasswordStrengthEvaluator(new PassiumOptions
+        {
+            Normalization = PasswordNormalization.None,
+            EvaluateCompatibilityForm = false,
+            MatchDetails = MatchDetailLevel.Patterns,
+            AdditionalWordLists = [list],
+        });
+        Assert.DoesNotContain(verbatim.Evaluate("quintrovex").Zxcvbn.Sequence, m => m.DictionaryName == "corporate");
+        Assert.Contains(verbatim.Evaluate(fullWidth).Zxcvbn.Sequence, m => m.DictionaryName == "corporate");
+    }
+
+    [Fact]
+    internal void ContextWordsAreNormalizedLikePasswords()
+    {
+        string fullWidth = string.Concat("blackwood".Select(c => (char)(c - 'a' + 0xFF41)));
+        var evaluator = new PasswordStrengthEvaluator(new PassiumOptions
+        {
+            Normalization = PasswordNormalization.Nfkc,
+            MatchDetails = MatchDetailLevel.Patterns,
+        });
+
+        PasswordValidationResult result = evaluator.Validate("blackwood", PasswordPolicy.NistMultiFactor, [fullWidth]);
+
+        Assert.Contains(PasswordPolicyViolation.ContextSpecificWord, result.Violations);
+        Assert.Contains(result.Strength!.Zxcvbn.Sequence, m => m.DictionaryName == "user_inputs");
+    }
+
+    [Fact]
+    internal void FeedbackTextFollowsTheCurrentUiCultureByDefault()
+    {
+        CultureInfo original = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("es-MX");
+            Assert.Equal("Evite las secuencias", FeedbackText.Get(FeedbackSuggestion.AvoidSequences));
+            Assert.Equal("Las fechas suelen ser fáciles de adivinar", FeedbackText.Get(FeedbackWarning.Dates));
+
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("fr-FR");
+            Assert.Equal("Avoid sequences", FeedbackText.Get(FeedbackSuggestion.AvoidSequences));
+            Assert.Equal("Dates are often easy to guess", FeedbackText.Get(FeedbackWarning.Dates));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = original;
+        }
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("es")]
+    internal void MissingWarningsRenderAsEmptyText(string language)
+    {
+        Assert.Empty(FeedbackText.Get(FeedbackWarning.None, CultureInfo.GetCultureInfo(language)));
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("es")]
+    internal void UndefinedFeedbackCodesAreRejected(string language)
+    {
+        CultureInfo culture = CultureInfo.GetCultureInfo(language);
+        Assert.Throws<ArgumentOutOfRangeException>(() => FeedbackText.Get((FeedbackWarning)999, culture));
+        Assert.Throws<ArgumentOutOfRangeException>(() => FeedbackText.Get((FeedbackSuggestion)999, culture));
+    }
+
+    [Fact]
+    internal void CrackTimesDeriveFromCombinedGuesses()
     {
         PasswordStrengthResult result = Default.Evaluate("Tr0ub4dor&3");
         Assert.Equal(result.Guesses / 1e10, result.CrackTimes.OfflineFastHashing1e10PerSecondSeconds, 6);

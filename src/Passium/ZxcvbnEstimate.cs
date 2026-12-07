@@ -1,3 +1,5 @@
+using Passium.Feedback;
+
 namespace Passium;
 
 /// <summary>Result of the zxcvbn 4.4.2 pattern-matching estimator.</summary>

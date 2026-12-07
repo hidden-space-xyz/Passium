@@ -1,4 +1,4 @@
-namespace Passium;
+namespace Passium.Feedback;
 
 /// <summary>
 /// Explains the main weakness found in a password. Use <see cref="FeedbackText"/> to obtain a localized message.

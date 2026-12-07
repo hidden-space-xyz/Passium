@@ -41,5 +41,7 @@ passwords other than the k-anonymity breach lookup. Applications remain responsi
 - Embedded data verified with SHA-256 against digests compiled into the assembly (constant-time comparison).
 - Bounded CPU and memory per evaluation (`MaxInputLength`, `MaxAnalyzedLength`, no regular expressions on input).
 - Fail-closed defaults for breach checks.
-- Built with all .NET code analyzers enabled (`AnalysisLevel=latest-all`), warnings as errors, checked arithmetic,
-  nullable reference types and no unsafe code.
+- Built with the recommended .NET code analyzers and every security analyzer (`AnalysisLevel=10-recommended`,
+  `AnalysisLevelSecurity=10-all`), warnings as errors, nullable reference types and no unsafe code.
+- Scanned by CodeQL with the extended security and quality queries on every push to `develop` and `master`.
+- Released packages carry a signed SLSA build provenance attestation (`gh attestation verify`).

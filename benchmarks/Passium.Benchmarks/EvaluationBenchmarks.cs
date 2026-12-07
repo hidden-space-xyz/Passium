@@ -3,6 +3,10 @@ using Passium.Internal.Markov;
 
 namespace Passium.Benchmarks;
 
+/// <summary>
+/// Measures the time and memory of a full evaluation and of the Markov estimator alone, on ordinary and adversarial
+/// passwords.
+/// </summary>
 [MemoryDiagnoser]
 public class EvaluationBenchmarks
 {
@@ -21,9 +25,11 @@ public class EvaluationBenchmarks
     private PasswordStrengthEvaluator _evaluator = null!;
     private string _password = null!;
 
+    /// <summary>Gets or sets the name of the password being measured.</summary>
     [Params("common", "l33t", "passphrase", "random16", "random128", "l33tAdversarial128", "repeatAdversarial128", "dictionaryDense128")]
     public string Case { get; set; } = "common";
 
+    /// <summary>Creates the evaluator, selects the password and loads the embedded data before measuring.</summary>
     [GlobalSetup]
     public void Setup()
     {
@@ -32,9 +38,13 @@ public class EvaluationBenchmarks
         _evaluator.Evaluate("warmup");
     }
 
+    /// <summary>Evaluates the password with every estimator.</summary>
+    /// <returns>The evaluation result.</returns>
     [Benchmark]
     public PasswordStrengthResult Evaluate() => _evaluator.Evaluate(_password);
 
+    /// <summary>Estimates the password with the Markov model alone.</summary>
+    /// <returns>The base-10 logarithm of the estimated guesses.</returns>
     [Benchmark]
     public double MarkovOnly() => MarkovModel.Shared.EstimateGuessesLog10(MarkovModel.Shared.ComputeBits(_password));
 }

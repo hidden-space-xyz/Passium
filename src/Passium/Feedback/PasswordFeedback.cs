@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Passium;
+namespace Passium.Feedback;
 
 /// <summary>
 /// Guidance for the user, as required by NIST SP 800-63B-4 after a password is rejected.

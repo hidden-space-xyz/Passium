@@ -1,4 +1,4 @@
-namespace Passium;
+namespace Passium.Breach;
 
 /// <summary>Outcome of a breach corpus lookup.</summary>
 public enum BreachCheckStatus

@@ -2,10 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <RootNamespace>Passium.DataBuilder</RootNamespace>
     <IsPackable>false</IsPackable>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
-    <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
     <ServerGarbageCollection>true</ServerGarbageCollection>
   </PropertyGroup>
 
