@@ -85,7 +85,7 @@ internal static class CommandLine
     private static void PrintUsage()
     {
         Console.Error.WriteLine("usage:");
-        Console.Error.WriteLine("  zxcvbn  --lists <frequency-lists.json> --graphs <adjacency-graphs.json> --out <zxcvbn.bin>");
+        Console.Error.WriteLine("  zxcvbn  --lists <dictionaries.json> --graphs <adjacency-graphs.json> --out <zxcvbn.bin>");
         Console.Error.WriteLine("  markov  --corpus <file> [--corpus <file> ...] --out <markov.bin> --report <report.md> [--samples <n>] [--seed <n>] [--zipf <exponent>] [--min-context-weight <weight>]");
         Console.Error.WriteLine("  digests --zxcvbn <zxcvbn.bin> --markov <markov.bin> --out <EmbeddedResourceDigests.cs>");
     }

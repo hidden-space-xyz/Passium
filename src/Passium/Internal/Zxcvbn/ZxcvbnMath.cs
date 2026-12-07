@@ -4,7 +4,7 @@ internal static class ZxcvbnMath
 {
     private static readonly double LogTen = Math.Log(10);
 
-    public static double Log10(double value) => Math.Log(value) / LogTen;
+    public static double Log10(double value) => value == 0 ? 0 : Math.Log(value) / LogTen;
 
     public static double NCk(double n, double k)
     {

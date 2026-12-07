@@ -5,10 +5,10 @@
     <IsTrimmable>true</IsTrimmable>
     <PackageId>Passium</PackageId>
     <Title>Passium</Title>
-    <Description>Simple, hardened password security for critical .NET systems: strength measurement with a zxcvbn 4.4.2 port and a character-level Markov model, a Have I Been Pwned k-anonymity breach check and a CSPRNG password generator.</Description>
+    <Description>Simple, hardened password security for critical .NET systems: strength measurement with a zxcvbn-ts 4.3.0 port covering 23 languages and a character-level Markov model, a Have I Been Pwned k-anonymity breach check and a CSPRNG password generator.</Description>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageTags>password;password-strength;password-generator;zxcvbn;markov;entropy;hibp;pwned-passwords;nist;800-63b;security</PackageTags>
+    <PackageTags>password;password-strength;password-generator;zxcvbn;zxcvbn-ts;markov;entropy;hibp;pwned-passwords;nist;800-63b;security</PackageTags>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <RepositoryUrl>https://github.com/hidden-space-xyz/Passium</RepositoryUrl>
     <RepositoryType>git</RepositoryType>

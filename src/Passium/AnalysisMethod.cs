@@ -9,7 +9,10 @@ public enum AnalysisMethod
     /// </summary>
     Both = 0,
 
-    /// <summary>The zxcvbn 4.4.2 estimator: dictionaries, names, keyboard walks, repeats, sequences, dates and l33t.</summary>
+    /// <summary>
+    /// The zxcvbn-ts 4.3.0 estimator with every language package: dictionary words and names of 23 languages, keyboard
+    /// walks, repeats, sequences, dates, separators, word sequences and l33t.
+    /// </summary>
     Zxcvbn = 1,
 
     /// <summary>The order-5 character-level Markov model trained on leaked passwords.</summary>

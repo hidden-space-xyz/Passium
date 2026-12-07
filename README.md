@@ -35,7 +35,8 @@ with three methods built for critical .NET 10 systems.**
 
 ## ⭐ Features
 
-- **🧮 zxcvbn 4.4.2 Port** — Clean-room C# port with bit-for-bit parity against the reference implementation (62,187 test vectors)
+- **🧮 zxcvbn-ts 4.3.0 Port** — Clean-room C# port with bit-for-bit parity against the reference implementation (52,348 test vectors)
+- **🌍 23 Languages** — The dictionaries of every zxcvbn-ts language package: 1.3 million common words, names and word sequences, so `desarrollador` or `Entwickler` are as weak as `developer`
 - **🔗 Markov Model** — Order-5 character model with interpolated Witten-Bell smoothing and guess numbers calibrated by Monte Carlo sampling, the approach Microsoft Edge adopted in Edge 147
 - **📉 Most Pessimistic Signal Wins** — `AnalysisMethod.Both` keeps the lower of both estimates
 - **🌐 Unicode Aware** — NFC normalization, an NFKC check against full-width look-alikes, Latin diacritic folding (`contraseña` is also measured as `contrasena`) and QWERTY transliteration of Cyrillic and Greek keyboard walks
@@ -159,6 +160,7 @@ checklist for integrators and explains how to report a vulnerability.
 
 - 🧹 Managed memory cannot be guaranteed to be erased: your own buffers and strings and copies made by the runtime are outside Passium's control
 - ⏱️ Measurement time depends on the password content. Do not expose it to untrusted parties at a granularity that matters to you
+- 📦 The first measurement loads and verifies the dictionaries and the Markov model (about 0.3 s and 44 MiB kept in memory); call `MeasureStrength` once at startup to keep that out of the first request
 - 🔍 The breach service learns 20 bits of the SHA-1 hash. Check once on submission, never on every keystroke
 - 🌐 `CheckBreachAsync` needs outbound HTTPS to `api.pwnedpasswords.com`; behind a proxy it uses the system proxy settings, and in isolated networks it always returns `Unavailable`
 
@@ -263,6 +265,7 @@ grouped `bump:` pull request against `develop` every Saturday.
 - NIST SP 800-63B-4, *Digital Identity Guidelines: Authentication and Authenticator Management*, 2025. <https://pages.nist.gov/800-63-4/sp800-63b.html>
 - OWASP Application Security Verification Standard 5.0, V6 Authentication. <https://github.com/OWASP/ASVS/tree/master/5.0/en>
 - D. L. Wheeler, *zxcvbn: Low-Budget Password Strength Estimation*, USENIX Security 2016. <https://github.com/dropbox/zxcvbn>
+- zxcvbn-ts, *zxcvbn for TypeScript and its language packages*, version 4.3.0. <https://github.com/zxcvbn-ts/zxcvbn>
 - Microsoft Edge team, *Using Markov models for password complexity estimation in Microsoft Edge*, 2026. <https://microsoftedge.github.io/edgevr/posts/Using-Markov-model-for-password-complexity-estimation-in-microsoft-edge/>
 - C. Castelluccia, M. Dürmuth, D. Perito, *Adaptive Password-Strength Meters from Markov Models*, NDSS 2012.
 - J. Ma, W. Yang, M. Luo, N. Li, *A Study of Probabilistic Password Models*, IEEE S&P 2014.
@@ -275,8 +278,8 @@ grouped `bump:` pull request against `develop` every Saturday.
 ## 📜 License
 
 Passium is released under the [GNU General Public License v3.0](LICENSE). You are free to use, study, modify and
-redistribute it, and any derivative work must carry the same license. The embedded zxcvbn and SecLists data remain
-under their MIT licenses; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+redistribute it, and any derivative work must carry the same license. The embedded zxcvbn-ts and SecLists data remain
+under their own licenses and attributions; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 <p align="center">
   <img

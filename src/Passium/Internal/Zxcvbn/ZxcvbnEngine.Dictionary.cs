@@ -1,308 +1,490 @@
 namespace Passium.Internal.Zxcvbn;
 
-internal readonly record struct DictionaryHit(int I, int J, int DictionaryIndex, int Rank);
-
 internal sealed partial class ZxcvbnEngine
 {
-    private const int L33tPairCount = 23;
+    internal const int L33tNarrowBudget = 100_000;
 
-    private static readonly (char Letter, char[] Substitutions)[] L33tTable =
+    private const char Backslash = (char)0x5C;
+
+    private static readonly (char Letter, string[] Substitutions)[] L33tTable =
     [
-        ('a', ['4', '@']),
-        ('b', ['8']),
-        ('c', ['(', '{', '[', '<']),
-        ('e', ['3']),
-        ('g', ['6', '9']),
-        ('i', ['1', '!', '|']),
-        ('l', ['1', '|', '7']),
-        ('o', ['0']),
-        ('s', ['$', '5']),
-        ('t', ['+', '7']),
-        ('x', ['%']),
-        ('z', ['2']),
+        ('a', ["4", "@"]),
+        ('b', ["8"]),
+        ('c', ["(", "{", "[", "<"]),
+        ('d', ["6", "|)"]),
+        ('e', ["3"]),
+        ('f', ["#"]),
+        ('g', ["6", "9", "&"]),
+        ('h', ["#", "|-|"]),
+        ('i', ["1", "!", "|"]),
+        ('k', ["<", "|<"]),
+        ('l', ["!", "1", "|", "7"]),
+        ('m', ["^^", "nn", "2n", $"/{Backslash}{Backslash}/{Backslash}{Backslash}"]),
+        ('n', ["//"]),
+        ('o', ["0", "()"]),
+        ('q', ["9"]),
+        ('u', ["|_|"]),
+        ('s', ["$", "5"]),
+        ('t', ["+", "7"]),
+        ('v', ["<", ">", "/"]),
+        ('w', ["^/", "uu", "vv", "2u", "2v", $"{Backslash}{Backslash}/{Backslash}{Backslash}/"]),
+        ('x', ["%", "><"]),
+        ('z', ["2"]),
     ];
 
-    private void DictionaryMatch(ReadOnlySpan<char> lower, RankedTrie? userInputs, List<ZxcvbnMatch> output)
+    private static readonly Dictionary<char, L33tEntry[]> L33tByFirstCharacter = BuildL33tSubstitutions();
+
+    internal static IReadOnlyList<(char Letter, string[] Substitutions)> L33tSubstitutionTable => L33tTable;
+
+    private void DictionaryMatch(ReadOnlySpan<char> lower, List<ZxcvbnMatch> output) => CollectDictionaryMatches(lower, reversed: false, output);
+
+    private void ReverseDictionaryMatch(ReadOnlySpan<char> lower, List<ZxcvbnMatch> output)
     {
-        var hits = new List<DictionaryHit>();
-        CollectDictionaryHits(lower, userInputs, hits);
-        foreach (DictionaryHit hit in hits)
+        int n = lower.Length;
+        using var buffer = new SensitiveBuffer<char>(n);
+        Span<char> reversed = buffer.Span;
+        int write = 0;
+        int read = n;
+        while (read > 0)
         {
-            output.Add(new ZxcvbnMatch(ZxcvbnPattern.Dictionary, hit.I, hit.J)
+            int length = read >= 2 && char.IsLowSurrogate(lower[read - 1]) && char.IsHighSurrogate(lower[read - 2]) ? 2 : 1;
+            read -= length;
+            lower.Slice(read, length).CopyTo(reversed[write..]);
+            write += length;
+        }
+
+        CollectDictionaryMatches(reversed, reversed: true, output);
+    }
+
+    private void CollectDictionaryMatches(ReadOnlySpan<char> lower, bool reversed, List<ZxcvbnMatch> output)
+    {
+        WordIndex words = _data.Words;
+        int n = lower.Length;
+        for (int i = 0; i < n; i++)
+        {
+            WordRange range = words.All;
+            for (int j = i; j < n; j++)
             {
-                DictionaryIndex = hit.DictionaryIndex,
-                Rank = hit.Rank,
+                if (!words.Narrow(ref range, lower[j]))
+                {
+                    break;
+                }
+
+                int word = words.ExactWord(range);
+                if (word >= 0)
+                {
+                    AddDictionaryHits(word, reversed ? n - 1 - j : i, reversed ? n - 1 - i : j, reversed, null, output);
+                }
+            }
+        }
+    }
+
+    private void AddDictionaryHits(int word, int i, int j, bool reversed, IReadOnlyList<L33tSubstitution>? substitutions, List<ZxcvbnMatch> output)
+    {
+        WordIndex words = _data.Words;
+        int end = words.GetHitEnd(word);
+        for (int hit = words.GetHitStart(word); hit < end; hit++)
+        {
+            output.Add(new ZxcvbnMatch(ZxcvbnPattern.Dictionary, i, j)
+            {
+                Word = word,
+                DictionaryIndex = words.GetHitDictionary(hit),
+                Rank = words.GetHitRank(hit),
+                Reversed = reversed,
+                L33t = substitutions is not null,
+                Substitutions = substitutions ?? [],
             });
         }
     }
 
-    private void CollectDictionaryHits(ReadOnlySpan<char> lower, RankedTrie? userInputs, List<DictionaryHit> hits)
+    private void L33tMatch(ReadOnlySpan<char> password, ReadOnlySpan<char> lower, List<ZxcvbnMatch> output)
     {
-        for (int i = 0; i < lower.Length; i++)
-        {
-            WalkTrie(_data.Trie, lower, i, hits);
-            if (userInputs is not null)
-            {
-                WalkTrie(userInputs, lower, i, hits);
-            }
-        }
+        var walk = new L33tWalk(this, password, lower, output);
+        walk.Run();
     }
 
-    private static void WalkTrie(RankedTrie trie, ReadOnlySpan<char> lower, int i, List<DictionaryHit> hits)
+    private void WordSequenceMatch(ReadOnlySpan<char> password, List<ZxcvbnMatch> matches)
     {
-        int node = 0;
-        for (int j = i; j < lower.Length; j++)
+        var candidates = new List<(ZxcvbnMatch Match, int Order)>();
+        for (int k = 0; k < matches.Count; k++)
         {
-            node = trie.FindChild(node, lower[j]);
-            if (node == RankedTrie.NotFound)
+            ZxcvbnMatch match = matches[k];
+            if (match.Pattern == ZxcvbnPattern.Dictionary && _data.IsWordSequence(match.DictionaryIndex))
             {
-                return;
-            }
-
-            foreach (TrieEntry entry in trie.GetEntries(node))
-            {
-                hits.Add(new DictionaryHit(i, j, entry.DictionaryIndex, entry.Rank));
+                candidates.Add((match, k));
             }
         }
-    }
 
-    private void ReverseDictionaryMatch(ReadOnlySpan<char> lower, Span<char> work, RankedTrie? userInputs, List<ZxcvbnMatch> output)
-    {
-        int n = lower.Length;
-        for (int k = 0; k < n; k++)
-        {
-            work[k] = lower[n - 1 - k];
-        }
-
-        int start = output.Count;
-        DictionaryMatch(work[..n], userInputs, output);
-        for (int k = start; k < output.Count; k++)
-        {
-            ZxcvbnMatch match = output[k];
-            int i = n - 1 - match.J;
-            int j = n - 1 - match.I;
-            match.I = i;
-            match.J = j;
-            match.Reversed = true;
-        }
-    }
-
-    private void L33tMatch(ReadOnlySpan<char> password, Span<char> work, RankedTrie? userInputs, List<ZxcvbnMatch> output)
-    {
-        List<(char Letter, char[] Substitutions)> subtable = RelevantL33tSubtable(password);
-        if (subtable.Count == 0)
+        if (candidates.Count == 0)
         {
             return;
         }
 
-        List<L33tSubstitution[]> substitutions = EnumerateL33tSubstitutions(subtable);
-        var hits = new List<DictionaryHit>();
-        var emitted = new HashSet<(int I, int J, int DictionaryIndex, uint Substitutions)>();
-        int n = password.Length;
-        Span<uint> pairBits = stackalloc uint[L33tPairCount];
-        foreach (L33tSubstitution[] sub in substitutions)
+        candidates.Sort(static (a, b) =>
         {
-            if (sub.Length == 0)
+            int c = a.Match.I.CompareTo(b.Match.I);
+            if (c == 0)
             {
-                break;
+                c = a.Match.J.CompareTo(b.Match.J);
             }
 
-            for (int p = 0; p < sub.Length; p++)
+            if (c == 0)
             {
-                pairBits[p] = 1u << L33tPairIndex(sub[p]);
+                c = a.Match.Reversed.CompareTo(b.Match.Reversed);
             }
 
-            for (int k = 0; k < n; k++)
+            if (c == 0)
             {
-                char c = password[k];
-                char mapped = c;
-                bool substituted = false;
-                foreach (L33tSubstitution pair in sub)
-                {
-                    if (pair.Substituted == c)
-                    {
-                        mapped = pair.Letter;
-                        substituted = true;
-                        break;
-                    }
-                }
-
-                work[k] = substituted ? mapped : char.ToLowerInvariant(c);
+                c = a.Match.L33t.CompareTo(b.Match.L33t);
             }
 
-            hits.Clear();
-            CollectDictionaryHits(work[..n], userInputs, hits);
-            foreach (DictionaryHit hit in hits)
+            if (c == 0)
             {
-                if (hit.J == hit.I)
-                {
-                    continue;
-                }
+                c = a.Match.Rank.CompareTo(b.Match.Rank);
+            }
 
-                ReadOnlySpan<char> token = password[hit.I..(hit.J + 1)];
-                uint mask = 0;
-                int usedCount = 0;
-                for (int p = 0; p < sub.Length; p++)
-                {
-                    if (token.Contains(sub[p].Substituted))
-                    {
-                        mask |= pairBits[p];
-                        usedCount++;
-                    }
-                }
+            return c != 0 ? c : a.Order.CompareTo(b.Order);
+        });
 
-                if (mask == 0 || !emitted.Add((hit.I, hit.J, hit.DictionaryIndex, mask)))
-                {
-                    continue;
-                }
-
-                var used = new L33tSubstitution[usedCount];
-                int u = 0;
-                for (int p = 0; p < sub.Length; p++)
-                {
-                    if ((mask & pairBits[p]) != 0)
-                    {
-                        used[u++] = sub[p];
-                    }
-                }
-
-                output.Add(new ZxcvbnMatch(ZxcvbnPattern.Dictionary, hit.I, hit.J)
-                {
-                    DictionaryIndex = hit.DictionaryIndex,
-                    Rank = hit.Rank,
-                    L33t = true,
-                    Substitutions = used,
-                });
+        var words = new List<ZxcvbnMatch>();
+        foreach ((ZxcvbnMatch match, _) in candidates)
+        {
+            if (words.Count == 0 || match.I > words[^1].J)
+            {
+                words.Add(match);
             }
         }
+
+        var sequences = new List<ZxcvbnMatch>();
+        for (int start = 0; start < words.Count; start++)
+        {
+            int last = start;
+            for (int next = start + 1; next < words.Count; next++)
+            {
+                ReadOnlySpan<char> gap = password[(words[last].J + 1)..words[next].I];
+                if (!IsSeparatorRun(gap) && !JsText.IsSingleUppercase(gap))
+                {
+                    break;
+                }
+
+                if (last > start && gap.Length > 1)
+                {
+                    sequences.Add(CreateWordSequence(words, start, last));
+                }
+
+                last = next;
+            }
+
+            if (last > start)
+            {
+                sequences.Add(CreateWordSequence(words, start, last));
+            }
+        }
+
+        matches.AddRange(sequences);
     }
 
-    private static int L33tPairIndex(L33tSubstitution pair)
+    private static bool IsSeparatorRun(ReadOnlySpan<char> text)
     {
-        int index = 0;
-        foreach ((char letter, char[] l33tChars) in L33tTable)
+        foreach (char c in text)
         {
-            foreach (char l33tChar in l33tChars)
+            if (!IsWordSequenceSeparator(c))
             {
-                if (letter == pair.Letter && l33tChar == pair.Substituted)
-                {
-                    return index;
-                }
-
-                index++;
+                return false;
             }
         }
 
-        throw new InvalidOperationException("Unknown l33t substitution.");
+        return true;
     }
 
-    private static List<(char Letter, char[] Substitutions)> RelevantL33tSubtable(ReadOnlySpan<char> password)
+    private static bool IsWordSequenceSeparator(char c) => c is ' ' or '-' or '_' or '.';
+
+    private static ZxcvbnMatch CreateWordSequence(List<ZxcvbnMatch> words, int start, int last)
     {
-        var subtable = new List<(char Letter, char[] Substitutions)>();
-        foreach ((char letter, char[] subs) in L33tTable)
+        int count = last - start + 1;
+        int[] wordIds = new int[count];
+        var gaps = new WordSequenceGap[count - 1];
+        bool ascending = true;
+        var counts = new Dictionary<int, int>();
+        int mostCommon = words[start].DictionaryIndex;
+        int maxCount = 0;
+        for (int k = 0; k < count; k++)
         {
-            var relevant = new List<char>(subs.Length);
-            foreach (char sub in subs)
+            ZxcvbnMatch word = words[start + k];
+            wordIds[k] = word.Word;
+            if (k > 0)
             {
-                if (password.Contains(sub))
-                {
-                    relevant.Add(sub);
-                }
+                ZxcvbnMatch previous = words[start + k - 1];
+                gaps[k - 1] = new WordSequenceGap(previous.J + 1, word.I - previous.J - 1);
+                ascending &= word.Rank >= previous.Rank;
             }
 
-            if (relevant.Count > 0)
+            int seen = counts.GetValueOrDefault(word.DictionaryIndex) + 1;
+            counts[word.DictionaryIndex] = seen;
+            if (seen > maxCount)
             {
-                subtable.Add((letter, [.. relevant]));
+                maxCount = seen;
+                mostCommon = word.DictionaryIndex;
             }
         }
 
-        return subtable;
+        return new ZxcvbnMatch(ZxcvbnPattern.WordSequence, words[start].I, words[last].J)
+        {
+            Words = wordIds,
+            Gaps = gaps,
+            Ascending = ascending,
+            DictionaryIndex = mostCommon,
+        };
     }
 
-    private static List<L33tSubstitution[]> EnumerateL33tSubstitutions(List<(char Letter, char[] Substitutions)> subtable)
+    private static Dictionary<char, L33tEntry[]> BuildL33tSubstitutions()
     {
-        var subs = new List<List<L33tSubstitution>> { new() };
-        foreach ((char letter, char[] l33tChars) in subtable)
+        var order = new List<string>();
+        var letters = new Dictionary<string, List<char>>(StringComparer.Ordinal);
+        foreach ((char letter, string[] substitutions) in L33tTable)
         {
-            var next = new List<List<L33tSubstitution>>();
-            foreach (char l33tChar in l33tChars)
+            foreach (string substitution in substitutions)
             {
-                foreach (List<L33tSubstitution> sub in subs)
+                if (!letters.TryGetValue(substitution, out List<char>? list))
                 {
-                    int duplicate = sub.FindIndex(pair => pair.Substituted == l33tChar);
-                    if (duplicate == -1)
-                    {
-                        var extension = new List<L33tSubstitution>(sub.Count + 1);
-                        extension.AddRange(sub);
-                        extension.Add(new L33tSubstitution(l33tChar, letter));
-                        next.Add(extension);
-                    }
-                    else
-                    {
-                        var alternative = new List<L33tSubstitution>(sub);
-                        alternative.RemoveAt(duplicate);
-                        alternative.Add(new L33tSubstitution(l33tChar, letter));
-                        next.Add(sub);
-                        next.Add(alternative);
-                    }
+                    list = [];
+                    letters.Add(substitution, list);
+                    order.Add(substitution);
+                }
+
+                if (!list.Contains(letter))
+                {
+                    list.Add(letter);
                 }
             }
-
-            subs = Deduplicate(next);
         }
 
-        var result = new List<L33tSubstitution[]>(subs.Count);
-        foreach (List<L33tSubstitution> sub in subs)
+        var grouped = new Dictionary<char, List<L33tEntry>>();
+        foreach (string substitution in order)
         {
-            result.Add(ToJavaScriptPropertyOrder(sub));
+            if (!grouped.TryGetValue(substitution[0], out List<L33tEntry>? entries))
+            {
+                entries = [];
+                grouped.Add(substitution[0], entries);
+            }
+
+            entries.Add(new L33tEntry(substitution, [.. letters[substitution]]));
+        }
+
+        var result = new Dictionary<char, L33tEntry[]>(grouped.Count);
+        foreach ((char first, List<L33tEntry> entries) in grouped)
+        {
+            result.Add(first, [.. entries.OrderByDescending(e => e.Substitution.Length)]);
         }
 
         return result;
     }
 
-    private static List<List<L33tSubstitution>> Deduplicate(List<List<L33tSubstitution>> subs)
+    private sealed record L33tEntry(string Substitution, char[] Letters);
+
+    private ref struct L33tWalk
     {
-        var seen = new HashSet<ulong>();
-        var deduplicated = new List<List<L33tSubstitution>>(subs.Count);
-        foreach (List<L33tSubstitution> sub in subs)
+        private readonly ZxcvbnEngine _engine;
+        private readonly WordIndex _words;
+        private readonly ReadOnlySpan<char> _password;
+        private readonly ReadOnlySpan<char> _lower;
+        private readonly List<ZxcvbnMatch> _output;
+        private readonly List<L33tEntry>[] _substitutionsAt;
+        private readonly WordRange[] _ranges;
+        private readonly List<(int Position, char Letter, string Substitution)> _changes;
+        private readonly HashSet<(int I, int J, int Word)> _seenWords;
+        private readonly int _lastSubstitution;
+        private long _narrowCount;
+        private long _narrowLimit;
+        private long _largestShare;
+        private int _start;
+        private bool _stopped;
+
+        public L33tWalk(ZxcvbnEngine engine, ReadOnlySpan<char> password, ReadOnlySpan<char> lower, List<ZxcvbnMatch> output)
         {
-            ulong key = 0;
-            for (int k = 0; k < sub.Count; k++)
+            _engine = engine;
+            _words = engine._data.Words;
+            _password = password;
+            _lower = lower;
+            _output = output;
+            _substitutionsAt = new List<L33tEntry>[password.Length];
+            _ranges = new WordRange[password.Length + 2];
+            _changes = [];
+            _seenWords = [];
+            _lastSubstitution = -1;
+            for (int position = 0; position < password.Length; position++)
             {
-                key |= (ulong)(L33tPairIndex(sub[k]) + 1) << (5 * k);
-            }
-
-            if (seen.Add(key))
-            {
-                deduplicated.Add(sub);
-            }
-        }
-
-        return deduplicated;
-    }
-
-    private static L33tSubstitution[] ToJavaScriptPropertyOrder(List<L33tSubstitution> sub)
-    {
-        var ordered = new List<L33tSubstitution>(sub.Count);
-        for (char digit = '0'; digit <= '9'; digit++)
-        {
-            foreach (L33tSubstitution pair in sub)
-            {
-                if (pair.Substituted == digit)
+                _substitutionsAt[position] = SubstitutionsAt(password, lower, position);
+                if (_substitutionsAt[position].Count > 0)
                 {
-                    ordered.Add(pair);
+                    _lastSubstitution = position;
                 }
             }
         }
 
-        foreach (L33tSubstitution pair in sub)
+        public void Run()
         {
-            if (!char.IsAsciiDigit(pair.Substituted))
+            List<int> stopped = WalkEveryStart();
+            while (stopped.Count > 0 && _narrowCount < L33tNarrowBudget)
             {
-                ordered.Add(pair);
+                _largestShare *= 2;
+                var stillStopped = new List<int>();
+                foreach (int start in stopped)
+                {
+                    if (WalkStart(start, _largestShare))
+                    {
+                        stillStopped.Add(start);
+                    }
+                }
+
+                stopped = stillStopped;
             }
         }
 
-        return [.. ordered];
+        private static List<L33tEntry> SubstitutionsAt(ReadOnlySpan<char> password, ReadOnlySpan<char> lower, int position)
+        {
+            var matching = new List<L33tEntry>();
+            char lowerCharacter = lower[position];
+            char character = password[position];
+            if (L33tByFirstCharacter.TryGetValue(lowerCharacter, out L33tEntry[]? lowerEntries))
+            {
+                foreach (L33tEntry entry in lowerEntries)
+                {
+                    if (lower[position..].StartsWith(entry.Substitution, StringComparison.Ordinal)
+                        || password[position..].StartsWith(entry.Substitution, StringComparison.Ordinal))
+                    {
+                        matching.Add(entry);
+                    }
+                }
+            }
+
+            if (character != lowerCharacter && L33tByFirstCharacter.TryGetValue(character, out L33tEntry[]? entries))
+            {
+                foreach (L33tEntry entry in entries)
+                {
+                    if (password[position..].StartsWith(entry.Substitution, StringComparison.Ordinal))
+                    {
+                        matching.Add(entry);
+                    }
+                }
+            }
+
+            return matching;
+        }
+
+        private List<int> WalkEveryStart()
+        {
+            var stopped = new List<int>();
+            for (int start = 0; start <= _lastSubstitution; start++)
+            {
+                long startsLeft = _lastSubstitution - start + 1;
+                long budgetLeft = Math.Max(0, L33tNarrowBudget - _narrowCount);
+                long share = (budgetLeft + startsLeft - 1) / startsLeft;
+                _largestShare = Math.Max(_largestShare, share);
+                if (WalkStart(start, share))
+                {
+                    stopped.Add(start);
+                }
+            }
+
+            return stopped;
+        }
+
+        private bool WalkStart(int start, long share)
+        {
+            _start = start;
+            _ranges[0] = _words.All;
+            _narrowLimit = Math.Min(_narrowCount + share, L33tNarrowBudget);
+            _stopped = false;
+            Walk(start, 0);
+            return _stopped;
+        }
+
+        private bool HasBudget()
+        {
+            if (_narrowCount >= _narrowLimit)
+            {
+                _stopped = true;
+                return false;
+            }
+
+            return true;
+        }
+
+        private bool Narrow(int depth, char c)
+        {
+            _ranges[depth + 1] = _ranges[depth];
+            if (!_ranges[depth + 1].IsEmpty)
+            {
+                _narrowCount++;
+            }
+
+            return _words.Narrow(ref _ranges[depth + 1], c);
+        }
+
+        private void Walk(int position, int depth)
+        {
+            if (depth > 0 && _changes.Count > 0)
+            {
+                Emit(position, depth);
+            }
+
+            if (position == _password.Length || (_changes.Count == 0 && position > _lastSubstitution))
+            {
+                return;
+            }
+
+            foreach (L33tEntry entry in _substitutionsAt[position])
+            {
+                foreach (char letter in entry.Letters)
+                {
+                    if (HasBudget() && Narrow(depth, letter))
+                    {
+                        _changes.Add((position, letter, entry.Substitution));
+                        Walk(position + entry.Substitution.Length, depth + 1);
+                        _changes.RemoveAt(_changes.Count - 1);
+                    }
+                }
+            }
+
+            if (HasBudget() && Narrow(depth, _lower[position]))
+            {
+                Walk(position + 1, depth + 1);
+            }
+        }
+
+        private void Emit(int position, int depth)
+        {
+            int word = _words.ExactWord(_ranges[depth]);
+            if (word < 0)
+            {
+                return;
+            }
+
+            int i = _start;
+            int j = position - 1;
+            if (!_seenWords.Add((i, j, word)))
+            {
+                return;
+            }
+
+            ReadOnlySpan<char> token = _password[i..(j + 1)];
+            if (_words.EqualsWord(word, _lower[i..(j + 1)]) || JsText.CountCodePoints(token) <= 1)
+            {
+                return;
+            }
+
+            var substitutions = new List<L33tSubstitution>();
+            foreach ((_, char letter, string substitution) in _changes)
+            {
+                var candidate = new L33tSubstitution(letter, substitution);
+                if (!substitutions.Contains(candidate))
+                {
+                    substitutions.Add(candidate);
+                }
+            }
+
+            _engine.AddDictionaryHits(word, i, j, reversed: false, substitutions, _output);
+        }
     }
 }

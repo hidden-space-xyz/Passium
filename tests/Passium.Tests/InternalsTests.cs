@@ -9,42 +9,11 @@ using Passium.Internal.Zxcvbn;
 namespace Passium.Tests;
 
 /// <summary>
-/// Unit tests for the internal building blocks: embedded data integrity, the ranked trie, the Markov model,
-/// keyboard-layout transliteration, Latin diacritic folding, guess conversions and the zeroing of sensitive buffers.
+/// Unit tests for the internal building blocks: embedded data integrity, the Markov model, keyboard-layout
+/// transliteration, Latin diacritic folding, guess conversions and the zeroing of sensitive buffers.
 /// </summary>
 public sealed class InternalsTests
 {
-    [Fact]
-    internal void EmbeddedZxcvbnDataIsComplete()
-    {
-        ZxcvbnData data = ZxcvbnData.Shared;
-        Assert.Equal(["passwords", "english_wikipedia", "female_names", "surnames", "us_tv_and_film", "male_names"], data.DictionaryNames);
-        Assert.Equal(4, data.Graphs.Count);
-        Assert.True(data.Trie.TryGetFirstEntry("password", out TrieEntry entry));
-        Assert.Equal(0, entry.DictionaryIndex);
-        Assert.Equal(2, entry.Rank);
-        Assert.False(data.Trie.TryGetFirstEntry("qzqzqzqzq", out _));
-        Assert.Equal(94, data.KeyboardStartingPositions);
-        Assert.Equal(15, data.KeypadStartingPositions);
-    }
-
-    [Fact]
-    internal void TrieKeepsDictionaryOrderAndLastRankForDuplicates()
-    {
-        RankedTrie trie = RankedTrie.Build([["alpha", "beta", "alpha"], ["beta"]], 3);
-        Assert.True(trie.TryGetFirstEntry("alpha", out TrieEntry alpha));
-        Assert.Equal(new TrieEntry(3, 3), alpha);
-
-        int node = 0;
-        foreach (char c in "beta")
-        {
-            node = trie.FindChild(node, c);
-        }
-
-        Assert.Equal([new TrieEntry(3, 2), new TrieEntry(4, 1)], trie.GetEntries(node).ToArray());
-        Assert.Equal(5, trie.MaxWordLength);
-    }
-
     [Fact]
     internal void ContainerRoundTripsAndRejectsTampering()
     {

@@ -4,7 +4,7 @@ Passium exposes three operations through `PasswordToolkit`:
 
 | Operation          | What it models or does                                                                                                    | Implementation                                                                                                            |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `MeasureStrength`  | An attacker who tries dictionary words, names, keyboard walks, repeats, sequences, dates and l33t variants first (zxcvbn) | Clean-room C# port of zxcvbn 4.4.2 with **bit-for-bit parity** against the reference implementation (62,187 test vectors) |
+| `MeasureStrength`  | An attacker who tries dictionary words of 23 languages, names, keyboard walks, repeats, sequences, dates and l33t variants first (zxcvbn) | Clean-room C# port of zxcvbn-ts 4.3.0 with every language package and **bit-for-bit parity** against the reference implementation (52,348 test vectors) |
 |                    | An attacker who enumerates character strings in the order real users choose them (Markov)                                 | Order-5 character model, interpolated Witten-Bell smoothing, guess numbers calibrated by Monte Carlo sampling             |
 | `CheckBreachAsync` | An attacker holding the passwords already exposed in data breaches                                                        | Have I Been Pwned Pwned Passwords range API with k-anonymity and response padding                                         |
 | `Generate`         | A password nobody can predict                                                                                             | `RandomNumberGenerator` with rejection sampling, returned in a zeroable `SecurePassword`                                  |
@@ -16,23 +16,25 @@ points, and the limit bounds CPU and memory per call.
 ## How the strength is computed
 
 1. The password is checked for well-formed UTF-16 and the length limit, then normalized to **NFC** (NIST SP 800-63B-4 section 3.1.1.2). Alternative forms are measured as well and the weakest result wins: the **NFKC** form (defeats full-width and other look-alike characters), the NFKC form **without Latin diacritics** (the Unicode CLDR `Latin-ASCII` rule: nonspacing marks after Latin letters and digits are removed and letters such as `ß`, `æ`, `ø` or `ł` become `ss`, `ae`, `o` or `l`, so `contraseña` is also measured as `contrasena`) and the **QWERTY transliteration** of Cyrillic and Greek letters (detects keyboard walks and common passwords typed with a Russian, Ukrainian or Greek layout, such as `пароль` = `gfhjkm`).
-2. **zxcvbn** finds the minimum-guess decomposition of the whole password into patterns and estimates the number of guesses. Its search grows roughly with the square of the length, so 512 adversarial characters take milliseconds rather than microseconds (see [Performance](#performance)). A form that NFKC or diacritic folding expands beyond 512 code units (a single ligature such as `U+FDFA` becomes 18 characters) is analysed on its first 512 code units; the other forms are always measured whole.
+2. **zxcvbn** finds the minimum-guess decomposition of the whole password into patterns (dictionary words, reversed and l33t words, keyboard walks, repeats, sequences, years, dates, separators and word sequences such as `oneTwoThree`) and estimates the number of guesses. Its search grows roughly with the square of the length, so 512 adversarial characters take tens of milliseconds rather than microseconds (see [Performance](#performance)). A form that NFKC or diacritic folding expands beyond 512 code units (a single ligature such as `U+FDFA` becomes 18 characters) is analysed on its first 512 code units; the other forms are always measured whole.
 3. The **Markov model** computes the probability of the whole password character by character (`-log2 P` bits) and converts it into a guess number with the Monte Carlo estimator of Dell'Amico and Filippone: the rank a password would have if an attacker enumerated the model's output in decreasing probability. The conversion is monotonic and never exceeds `1/P`.
 4. `AnalysisMethod.Both` (the default) keeps the **minimum** of both estimates; `Zxcvbn` and `Markov` use one estimator only.
 5. The grade uses the zxcvbn thresholds: `< 10^3` VeryWeak, `< 10^6` Weak, `< 10^8` Fair, `< 10^10` Strong, otherwise VeryStrong. `EntropyBits` is `log2` of the same guess estimate, so the two always agree.
 
 An unknown estimate (`NaN`) is reported as `VeryWeak` with 0 bits, and so is a default `PasswordStrengthResult`.
 
-## Parity with zxcvbn
+## Parity with zxcvbn-ts
 
-The port reproduces zxcvbn 4.4.2 exactly: matchers, l33t enumeration, DP search, guess formulas and floating point evaluation order. `tools/parity/generate-vectors.mjs` runs the official npm package (integrity verified with its published SHA-512) on 4,128 curated and generated passwords that are versioned in `tests/Passium.Tests/Vectors`; a further 58,059 vectors from a different seed were verified during development. Every guess count, score, pattern, matched word, substitution and date matches. The vectors also record zxcvbn's feedback texts, which Passium no longer produces. Set `PASSIUM_PARITY_VECTORS` to the path of a larger vector file to run an extended parity check.
+The port reproduces `@zxcvbn-ts/core` 4.3.0 exactly, configured with the dictionaries of all 24 language packages and the `common` keyboard graphs: matchers, the bounded l33t walk (100,000 index searches per password), word sequences, separators, the optimal-sequence search with its bruteforce bounds, guess formulas and floating point evaluation order. `tools/parity/generate-vectors.mjs` runs the npm packages (integrity verified with their published SHA-512) on 4,211 curated, generated and adversarial passwords that are versioned in `tests/Passium.Tests/Vectors`; a further 48,137 vectors from a different seed were verified during development. Every guess count, score, pattern, matched word, dictionary name and rank, substitution, keyboard graph, date and word sequence matches, and the tests also check that the embedded dictionaries, keyboard graphs and l33t table are the reference ones. Set `PASSIUM_PARITY_VECTORS` to the path of a larger vector file to run an extended parity check.
 
-Deliberate differences, all of which only make Passium more conservative or more correct:
+The dictionaries hold 1,324,923 distinct words: common words, Wikipedia words, first names and last names of Arabic, Chinese, Croatian, Czech, Danish, Dutch (Belgium), English, Finnish, French, German, Indonesian, Italian, Japanese, Korean, Kurdish, Persian, Polish, Portuguese (Brazil), Romanian, Russian, Spanish (Spain), Thai and Turkish, the 49,233 most common passwords, the EFF diceware list and, for most languages, numbers, weekdays, months, colors, planets and other word sequences. They are stored sorted, so a dictionary lookup narrows a range of words one character at a time. The Arabic, Chinese, Japanese, Persian and Russian packages store their words transliterated to the Latin alphabet (`razrabotchik`, not `разработчик`), so words typed in those scripts are only caught by the Markov model or the keyboard transliteration; the Korean and Thai packages use their own scripts.
 
-- zxcvbn uses JavaScript objects as dictionaries, so substrings such as `constructor` or `__proto__` collide with `Object.prototype` and produce `NaN` guesses. Passium treats them as the ordinary dictionary words they are. These inputs are excluded from the parity vectors.
-- The recent-year pattern covers 1900 to 2099; zxcvbn 4.4.2 stops at 2019. The parity tests run the engine with the original range.
-- The reference year for dates is the current UTC year instead of being frozen when the module loads.
-- Lowercasing is done per UTF-16 code unit with invariant rules, so positions never shift (JavaScript's `toLowerCase` can change the string length for characters such as `U+0130`).
+Deliberate differences, none of which changes a result for a password the public API accepts:
+
+- The reference year for dates and years is the current UTC year at each call instead of the local year when the module loads.
+- `MeasureStrength` takes no user inputs, and the optional Levenshtein matching of zxcvbn-ts (off by default) is not ported.
+- Lowercasing maps each code point with the invariant simple case mapping and `U+0130` to `i`, as zxcvbn-ts does. JavaScript's context-dependent final sigma is not applied because no dictionary contains Greek words, and characters added in recent Unicode versions follow the platform's casing tables.
+- Malformed UTF-16 is rejected by the public API, so the vectors only contain well-formed passwords.
 - A `NaN` guess estimate yields `VeryWeak` instead of `VeryStrong`.
 
 ## The Markov model
@@ -45,9 +47,9 @@ Microsoft has described its Edge estimator only at a conceptual level and has no
 - Guess numbers are calibrated with 2,000,000 samples drawn exactly from the model.
 - Only n-gram statistics are embedded, never the passwords.
 
-The full build report, with corpus hashes and score distributions, is in [markov-model-report.md](markov-model-report.md). On held-out leaked passwords the Markov estimate lowers the zxcvbn score for about 1.4 % of them. Its value is on password-like strings that the zxcvbn dictionaries do not contain: for example `ichliebedich` drops from VeryStrong (10^12 guesses according to zxcvbn) to Strong (10^9.5), the direction the Edge team reports for this example.
+The full build report, with corpus hashes and score distributions, is in [markov-model-report.md](markov-model-report.md). On held-out leaked passwords the Markov estimate lowers the zxcvbn score for about 0.65 % of them. Its value is on password-like strings that the zxcvbn dictionaries do not contain, most often words typed with the wrong keyboard layout: for example `nhfycajhvth` (the Russian `трансформер` typed on a QWERTY layout) drops from VeryStrong (10^11 guesses according to zxcvbn) to Fair (10^7).
 
-The built-in dictionaries are English-centric: accented words match them through their unaccented spelling (`corazón` as `corazon`), but words of other languages that they do not contain are caught only when the Markov model finds them password-like. Scripts other than Latin, Cyrillic and Greek (for example CJK, Arabic or Hebrew) are only modelled as generic non-ASCII characters (5 bits each plus the transition cost), so their estimates are less reliable.
+Accented words also match the dictionaries through their unaccented spelling (`corazón` as `corazon`). Words of languages without a zxcvbn-ts package are caught only when the Markov model finds them password-like, and the Markov model sees scripts other than Latin, Cyrillic and Greek (for example CJK, Arabic or Hebrew) only as generic non-ASCII characters (5 bits each plus the transition cost), so its estimates for them are less reliable.
 
 ## The breach check
 
@@ -84,7 +86,7 @@ as a span instead of a `string` that cannot be erased.
 | Passwords of at least 15 characters (single factor) or 8 (multi-factor) | NIST 800-63B-4 3.1.1.2                     | `Generate` accepts 8 or more characters                                                                         |
 | Apply NFC normalization                                                 | NIST 800-63B-4 3.1.1.2                     | Strength and breach checks use the NFC form                                                                     |
 | No composition rules                                                    | NIST 800-63B-4 3.1.1.2, ASVS 6.2.5         | Strength is estimated from guesses, never from character classes                                                |
-| Compare against common, expected or compromised passwords               | NIST 800-63B-4 3.1.1.2, ASVS 6.2.4, 6.2.12 | 93,855 built-in words (30,000 common passwords), the Markov model and the Have I Been Pwned breach check        |
+| Compare against common, expected or compromised passwords               | NIST 800-63B-4 3.1.1.2, ASVS 6.2.4, 6.2.12 | 1.3 million words of 23 languages (49,233 common passwords), the Markov model and the Have I Been Pwned breach check |
 | Generate non-guessable values with a CSPRNG                             | ASVS 5.0 (Cryptography, Random Values)     | `Generate` uses `RandomNumberGenerator` with unbiased rejection sampling                                        |
 | Verify the entire password, no truncation                               | NIST 800-63B-4 3.1.1.2, ASVS 6.2.8         | Both estimators and the breach check use the whole password; only forms expanded past 512 code units are cut    |
 
@@ -96,23 +98,24 @@ password remain the responsibility of the application.
 Indicative single-thread figures measured with BenchmarkDotNet on .NET 10 (x64); absolute values depend on the
 hardware:
 
-| `MeasureStrength` password                  |  `Both` | `Zxcvbn` | `Markov` | Allocated (`Both`) |
-| ------------------------------------------- | ------: | -------: | -------: | -----------------: |
-| `password`                                  |  3.6 µs |   2.8 µs |  0.79 µs |             8.2 KB |
-| `P@ssw0rd2024!`                             |  8.0 µs |   6.7 µs |   1.1 µs |            17.2 KB |
-| `Gx7$Mq2!Zr9@Lk4#`                          |  7.0 µs |   5.8 µs |   1.2 µs |            13.2 KB |
-| 34-character passphrase                     | 26.0 µs |  23.7 µs |   2.5 µs |            34.2 KB |
-| 512 characters repeating a random 16-block  |  1.7 ms |   1.6 ms |    31 µs |             217 KB |
-| 512 characters of `ab` (adversarial repeat) |  4.5 ms |   4.5 ms |    34 µs |             505 KB |
-| 512 l33t symbols (adversarial)              |  7.2 ms |   7.1 ms |    31 µs |             1.5 MB |
-| 512 dense dictionary words (worst case)     | 15.4 ms |  14.9 ms |    35 µs |             1.6 MB |
+| `MeasureStrength` password                              |   `Both` | `Zxcvbn` | `Markov` | Allocated (`Both`) |
+| ------------------------------------------------------- | -------: | -------: | -------: | -----------------: |
+| `password`                                              |  33.2 µs |  31.5 µs |  0.79 µs |           112.1 KB |
+| `P@ssw0rd2024!`                                         | 138.8 µs | 139.2 µs |   1.1 µs |           196.3 KB |
+| `Gx7$Mq2!Zr9@Lk4#`                                      | 104.3 µs | 104.4 µs |   1.2 µs |           126.8 KB |
+| 34-character passphrase                                 | 149.6 µs | 145.2 µs |   2.5 µs |           373.3 KB |
+| 512 characters repeating a random 16-block              |   5.3 ms |   5.3 ms |    31 µs |             4.4 MB |
+| 512 dense dictionary words                              |  11.5 ms |  11.6 ms |    35 µs |             8.5 MB |
+| 512 l33t symbols (adversarial)                          |  15.5 ms |  15.6 ms |    32 µs |            12.1 MB |
+| 512 characters of `ab` (adversarial repeat, worst case) |  28.5 ms |  28.8 ms |    35 µs |            16.6 MB |
 
-zxcvbn's cost grows roughly with the square of the length, so long adversarial inputs dominate. A password whose
-NFKC form, form without diacritics or keyboard transliteration differs is measured once per form, up to four times in
-total.
+zxcvbn's cost grows roughly with the square of the length, so long adversarial inputs dominate. With 388
+dictionaries a common substring matches dozens of them, so each measurement weighs hundreds of dictionary matches;
+the times are in line with the reference zxcvbn-ts on the same data. A password whose NFKC form, form without
+diacritics or keyboard transliteration differs is measured once per form, up to four times in total.
 
-`Generate` takes 0.6 µs for 16 characters and 3.6 µs for 512 over `CharacterSets.All`, allocating only the
+`Generate` takes 0.7 µs for 16 characters and 4.1 µs for 512 over `CharacterSets.All`, allocating only the
 `SecurePassword` and its pinned buffers.
 
-The first measurement loads and verifies the embedded data (about 165 ms, 14 MiB retained). `CheckBreachAsync` and
-`Generate` do not load it.
+The first measurement loads and verifies the embedded data (about 300 ms; 44 MiB retained, 32 MiB of them for the
+1.3 million dictionary words). `CheckBreachAsync` and `Generate` do not load it.

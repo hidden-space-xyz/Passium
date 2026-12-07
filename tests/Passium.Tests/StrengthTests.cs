@@ -66,7 +66,7 @@ public sealed class StrengthTests
     internal void EstimatorsMatchTheUnderlyingModels()
     {
         const string Password = "Tr0ub4dor&3";
-        ZxcvbnAnalysis zxcvbn = new ZxcvbnEngine(ZxcvbnData.Shared, RecentYearPattern.Extended).Analyze(Password, null, ReferenceYear);
+        ZxcvbnAnalysis zxcvbn = new ZxcvbnEngine(ZxcvbnData.Shared).Analyze(Password, ReferenceYear);
         double markovLog2 = MarkovModel.Shared.EstimateGuessesLog2(MarkovModel.Shared.ComputeBits(Password));
 
         Assert.Equal(Math.Log2(zxcvbn.Guesses), Measure(Password, AnalysisMethod.Zxcvbn).EntropyBits, 12);
@@ -77,8 +77,25 @@ public sealed class StrengthTests
     [Fact]
     internal void MarkovCatchesPasswordLikeStringsThatZxcvbnMisses()
     {
-        Assert.Equal(PasswordStrength.VeryStrong, Measure("ichliebedich", AnalysisMethod.Zxcvbn).Strength);
-        Assert.True(Measure("ichliebedich", AnalysisMethod.Both).Strength < PasswordStrength.VeryStrong);
+        Assert.Equal(PasswordStrength.VeryStrong, Measure("nhfycajhvth", AnalysisMethod.Zxcvbn).Strength);
+        Assert.True(Measure("nhfycajhvth", AnalysisMethod.Both).Strength < PasswordStrength.VeryStrong);
+    }
+
+    [Theory]
+    [InlineData("desarrollador")]
+    [InlineData("Entwickler")]
+    [InlineData("développeur")]
+    [InlineData("sviluppatore")]
+    [InlineData("desenvolvedor")]
+    [InlineData("ontwikkelaar")]
+    [InlineData("programista")]
+    [InlineData("kehittäjä")]
+    [InlineData("udvikler")]
+    [InlineData("vývojář")]
+    internal void SingleWordsOfSupportedLanguagesAreWeak(string password)
+    {
+        Assert.Equal(PasswordStrength.Weak, Measure(password, AnalysisMethod.Zxcvbn).Strength);
+        Assert.True(Measure(password, AnalysisMethod.Both).Strength <= PasswordStrength.Weak);
     }
 
     [Fact]

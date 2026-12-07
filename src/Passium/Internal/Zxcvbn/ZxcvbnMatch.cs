@@ -8,6 +8,8 @@ internal enum ZxcvbnPattern : byte
     Sequence,
     Regex,
     Date,
+    Separator,
+    WordSequence,
     Bruteforce,
 }
 
@@ -19,7 +21,9 @@ internal enum ZxcvbnSequenceName : byte
     Unicode,
 }
 
-internal readonly record struct L33tSubstitution(char Substituted, char Letter);
+internal readonly record struct L33tSubstitution(char Letter, string Substitution);
+
+internal readonly record struct WordSequenceGap(int Start, int Length);
 
 internal sealed class ZxcvbnMatch
 {
@@ -32,13 +36,11 @@ internal sealed class ZxcvbnMatch
 
     public ZxcvbnPattern Pattern { get; }
 
-    public int I { get; set; }
+    public int I { get; }
 
-    public int J { get; set; }
+    public int J { get; }
 
     public int Length => J - I + 1;
-
-    public int Order { get; set; }
 
     public bool HasGuesses { get; private set; }
 
@@ -46,15 +48,17 @@ internal sealed class ZxcvbnMatch
 
     public double GuessesLog10 { get; private set; }
 
+    public int Word { get; init; } = -1;
+
     public int DictionaryIndex { get; init; }
 
     public int Rank { get; init; }
 
-    public bool Reversed { get; set; }
+    public bool Reversed { get; init; }
 
-    public bool L33t { get; set; }
+    public bool L33t { get; init; }
 
-    public IReadOnlyList<L33tSubstitution> Substitutions { get; set; } = [];
+    public IReadOnlyList<L33tSubstitution> Substitutions { get; init; } = [];
 
     public double BaseGuesses { get; set; }
 
@@ -72,8 +76,6 @@ internal sealed class ZxcvbnMatch
 
     public int RepeatCount { get; init; }
 
-    public IReadOnlyList<ZxcvbnMatch> BaseMatches { get; init; } = [];
-
     public ZxcvbnSequenceName SequenceName { get; init; }
 
     public int SequenceSpace { get; init; }
@@ -87,6 +89,10 @@ internal sealed class ZxcvbnMatch
     public int Month { get; init; }
 
     public int Day { get; init; }
+
+    public IReadOnlyList<int> Words { get; init; } = [];
+
+    public IReadOnlyList<WordSequenceGap> Gaps { get; init; } = [];
 
     public void SetGuesses(double guesses)
     {

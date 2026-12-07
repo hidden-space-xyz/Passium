@@ -11,6 +11,7 @@
     <Compile Include="..\..\src\Passium\Internal\Data\PayloadWriter.cs" Link="Shared\PayloadWriter.cs" />
     <Compile Include="..\..\src\Passium\Internal\Data\SpanReader.cs" Link="Shared\SpanReader.cs" />
     <Compile Include="..\..\src\Passium\Internal\Zxcvbn\ZxcvbnDataFormat.cs" Link="Shared\ZxcvbnDataFormat.cs" />
+    <Compile Include="..\..\src\Passium\Internal\Zxcvbn\WordIndex.cs" Link="Shared\WordIndex.cs" />
     <Compile Include="..\..\src\Passium\Internal\Markov\MarkovSymbols.cs" Link="Shared\MarkovSymbols.cs" />
     <Compile Include="..\..\src\Passium\Internal\Markov\MarkovModelFormat.cs" Link="Shared\MarkovModelFormat.cs" />
     <Compile Include="..\..\src\Passium\Internal\Markov\MarkovContextTable.cs" Link="Shared\MarkovContextTable.cs" />

@@ -2,28 +2,24 @@ namespace Passium.Internal.Zxcvbn;
 
 internal sealed class AdjacencyGraph
 {
-    private const int TableSize = 128;
-
-    private readonly string?[]?[] _neighbors;
+    private readonly Dictionary<char, string?[]> _neighbors;
 
     public AdjacencyGraph(RawGraph raw)
     {
         ArgumentNullException.ThrowIfNull(raw);
         Name = raw.Name;
-        SlotCount = raw.SlotCount;
-        _neighbors = new string?[]?[TableSize];
+        _neighbors = new Dictionary<char, string?[]>(raw.Keys.Count);
         int degreeSum = 0;
         foreach (RawGraphKey key in raw.Keys)
         {
-            if (key.Key >= TableSize || _neighbors[key.Key] is not null)
+            if (!_neighbors.TryAdd(key.Key, [.. key.Neighbors]))
             {
-                throw new InvalidDataException($"Adjacency graph '{raw.Name}' contains an invalid key.");
+                throw new InvalidDataException($"Adjacency graph '{raw.Name}' contains a duplicate key.");
             }
 
-            _neighbors[key.Key] = [.. key.Neighbors];
             foreach (string? neighbor in key.Neighbors)
             {
-                if (neighbor is not null)
+                if (!string.IsNullOrEmpty(neighbor))
                 {
                     degreeSum++;
                 }
@@ -32,19 +28,17 @@ internal sealed class AdjacencyGraph
 
         StartingPositions = raw.Keys.Count;
         AverageDegree = (double)degreeSum / raw.Keys.Count;
-        IsKeyboard = raw.Name is "qwerty" or "dvorak";
+        IsKeypad = raw.Name.Contains("keypad", StringComparison.Ordinal);
     }
 
     public string Name { get; }
-
-    public int SlotCount { get; }
 
     public int StartingPositions { get; }
 
     public double AverageDegree { get; }
 
-    public bool IsKeyboard { get; }
+    public bool IsKeypad { get; }
 
     public ReadOnlySpan<string?> GetNeighbors(char key) =>
-        key < TableSize && _neighbors[key] is { } neighbors ? neighbors : [];
+        _neighbors.TryGetValue(key, out string?[]? neighbors) ? neighbors : [];
 }

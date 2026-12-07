@@ -1,24 +1,22 @@
-import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
+import { loadZxcvbnTs } from './zxcvbn-ts.mjs';
 
-const [, , packageDir, outDir] = process.argv;
-if (!packageDir || !outDir) {
-  console.error('usage: node export-data.mjs <zxcvbn-package-dir> <out-dir>');
+const [, , modulesDir, outDir] = process.argv;
+if (!modulesDir || !outDir) {
+  console.error('usage: node export-data.mjs <zxcvbn-ts-node-modules-dir> <out-dir>');
   process.exit(2);
 }
 
-const require = createRequire(import.meta.url);
-const frequencyLists = require(resolve(packageDir, 'lib/frequency_lists.js'));
-const adjacencyGraphs = require(resolve(packageDir, 'lib/adjacency_graphs.js'));
-
-const lists = Object.keys(frequencyLists).map((name) => ({ name, words: frequencyLists[name] }));
-const graphs = Object.keys(adjacencyGraphs).map((name) => ({
+const { dictionary, graphs } = loadZxcvbnTs(modulesDir);
+const lists = Object.keys(dictionary).map((name) => ({ name, words: dictionary[name].map((word) => String(word)) }));
+const graphList = Object.keys(graphs).map((name) => ({
   name,
-  keys: Object.keys(adjacencyGraphs[name]).map((key) => ({ key, neighbors: adjacencyGraphs[name][key] })),
+  keys: Object.keys(graphs[name]).map((key) => ({ key, neighbors: graphs[name][key] })),
 }));
 
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, 'zxcvbn-frequency-lists.json'), JSON.stringify(lists));
-writeFileSync(join(outDir, 'zxcvbn-adjacency-graphs.json'), JSON.stringify(graphs));
-console.log(`exported ${lists.length} lists and ${graphs.length} graphs to ${outDir}`);
+writeFileSync(join(outDir, 'zxcvbn-ts-dictionaries.json'), JSON.stringify(lists));
+writeFileSync(join(outDir, 'zxcvbn-ts-graphs.json'), JSON.stringify(graphList));
+const words = lists.reduce((sum, list) => sum + list.words.length, 0);
+console.log(`exported ${lists.length} dictionaries (${words} words) and ${graphList.length} graphs to ${outDir}`);

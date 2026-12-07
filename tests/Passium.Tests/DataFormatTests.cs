@@ -12,10 +12,14 @@ namespace Passium.Tests;
 /// </summary>
 public sealed class DataFormatTests
 {
-    private const int SampleWordCountOffset = 9;
-    private const int SampleFirstWordOffset = 14;
-    private const int SampleGraphKeyOffset = 35;
-    private const int SamplePayloadLength = 45;
+    private const int SampleWordCountOffset = 15;
+    private const int SampleAlphaOffset = 19;
+    private const int SampleBetaOffset = 34;
+    private const int SampleAccentedOffset = 54;
+    private const int SampleCjkOffset = 71;
+    private const int SamplePayloadLength = 107;
+    private const string SampleAccentedWord = "ñandú";
+    private const string SampleCjkWord = "中";
 
     [Fact]
     internal void WriterEmitsLittleEndianFieldsThatTheReaderReadsBack()
@@ -208,25 +212,24 @@ public sealed class DataFormatTests
         ZxcvbnRawData raw = ZxcvbnDataFormat.Deserialize(payload);
         byte[] serialized = ZxcvbnDataFormat.Serialize(raw);
 
-        Assert.Equal(payload.Length, serialized.Length);
         Assert.True(payload.AsSpan().SequenceEqual(serialized));
-        Assert.Equal(["passwords", "english_wikipedia", "female_names", "surnames", "us_tv_and_film", "male_names"], raw.Dictionaries.Select(d => d.Name));
-        Assert.Equal(["qwerty", "dvorak", "keypad", "mac_keypad"], raw.Graphs.Select(g => g.Name));
+        Assert.Equal(388, raw.DictionaryNames.Count);
+        Assert.Equal(["diceware-common", "passwords-common"], raw.DictionaryNames.Take(2));
+        Assert.Equal(["azerty", "dvorak", "jcuken", "keypad", "keypadMac", "qwerty", "qwertz"], raw.Graphs.Select(g => g.Name));
         Assert.Contains(raw.Graphs[0].Keys, key => key.Neighbors.Contains(null));
-        Assert.Equal(payload, DataContainer.Unpack(DataContainer.Pack(ZxcvbnDataFormat.Kind, serialized), ZxcvbnDataFormat.Kind));
+        Assert.True(raw.Words.Count > 1_000_000);
     }
 
     [Fact]
-    internal void SampleZxcvbnDataRoundTripsWithNullNeighbors()
+    internal void SampleZxcvbnDataRoundTrips()
     {
         byte[] payload = ZxcvbnDataFormat.Serialize(SampleRawData());
         Assert.Equal(SamplePayloadLength, payload.Length);
         Assert.Equal(ZxcvbnDataFormat.Version, BinaryPrimitives.ReadUInt16LittleEndian(payload));
 
         ZxcvbnRawData copy = ZxcvbnDataFormat.Deserialize(payload);
-        RawDictionary dictionary = Assert.Single(copy.Dictionaries);
-        Assert.Equal("words", dictionary.Name);
-        Assert.Equal(["alpha", "beta"], dictionary.Words);
+        Assert.Equal(["words", "more"], copy.DictionaryNames);
+        Assert.Equal(["alpha", "beta", SampleAccentedWord, SampleCjkWord], Enumerable.Range(0, copy.Words.Count).Select(copy.Words.GetWord));
         RawGraph graph = Assert.Single(copy.Graphs);
         Assert.Equal("qwerty", graph.Name);
         Assert.Equal(2, graph.SlotCount);
@@ -239,10 +242,11 @@ public sealed class DataFormatTests
     [Fact]
     internal void EmptyZxcvbnDataRoundTrips()
     {
-        byte[] payload = ZxcvbnDataFormat.Serialize(new ZxcvbnRawData([], []));
-        Assert.Equal([1, 0, 0, 0], payload);
+        byte[] payload = ZxcvbnDataFormat.Serialize(new ZxcvbnRawData([], WordIndex.Build([]), []));
+        Assert.Equal([2, 0, 0, 0, 0, 0, 0, 0, 0], payload);
         ZxcvbnRawData copy = ZxcvbnDataFormat.Deserialize(payload);
-        Assert.Empty(copy.Dictionaries);
+        Assert.Empty(copy.DictionaryNames);
+        Assert.Equal(0, copy.Words.Count);
         Assert.Empty(copy.Graphs);
     }
 
@@ -250,9 +254,21 @@ public sealed class DataFormatTests
     [InlineData("version")]
     [InlineData("negative-word-count")]
     [InlineData("excessive-word-count")]
-    [InlineData("non-printable-word")]
-    [InlineData("non-printable-neighbor")]
-    [InlineData("oversized-dictionary-count")]
+    [InlineData("first-word-shares-a-prefix")]
+    [InlineData("prefix-longer-than-previous-word")]
+    [InlineData("empty-suffix")]
+    [InlineData("unsorted-words")]
+    [InlineData("truncated-unit")]
+    [InlineData("continuation-byte-out-of-range")]
+    [InlineData("overlong-two-byte-unit")]
+    [InlineData("overlong-three-byte-unit")]
+    [InlineData("invalid-lead-byte")]
+    [InlineData("no-dictionary")]
+    [InlineData("unknown-dictionary")]
+    [InlineData("dictionaries-out-of-order")]
+    [InlineData("zero-rank")]
+    [InlineData("duplicate-graph-key")]
+    [InlineData("empty-neighbor")]
     internal void TamperedZxcvbnPayloadsAreRejected(string tamper)
     {
         byte[] payload = ZxcvbnDataFormat.Serialize(SampleRawData());
@@ -265,16 +281,55 @@ public sealed class DataFormatTests
                 BinaryPrimitives.WriteInt32LittleEndian(payload.AsSpan(SampleWordCountOffset), -1);
                 break;
             case "excessive-word-count":
-                BinaryPrimitives.WriteInt32LittleEndian(payload.AsSpan(SampleWordCountOffset), 10_000_001);
+                BinaryPrimitives.WriteInt32LittleEndian(payload.AsSpan(SampleWordCountOffset), ZxcvbnDataFormat.MaxWordCount + 1);
                 break;
-            case "non-printable-word":
-                payload[SampleFirstWordOffset] = 0x07;
+            case "first-word-shares-a-prefix":
+                payload[SampleAlphaOffset] = 1;
                 break;
-            case "non-printable-neighbor":
-                payload[SampleGraphKeyOffset + 3] = 0x80;
+            case "prefix-longer-than-previous-word":
+                payload[SampleBetaOffset] = 6;
                 break;
-            case "oversized-dictionary-count":
-                payload[2] = 2;
+            case "empty-suffix":
+                payload[SampleAlphaOffset + 1] = 0;
+                break;
+            case "unsorted-words":
+                payload[SampleBetaOffset + 2] = (byte)'a';
+                break;
+            case "truncated-unit":
+                payload[SampleAccentedOffset + 2 + 5] = (byte)'x';
+                payload[SampleAccentedOffset + 2 + 6] = 0x81;
+                break;
+            case "continuation-byte-out-of-range":
+                payload[SampleAccentedOffset + 3] = 0x80;
+                break;
+            case "overlong-two-byte-unit":
+                payload[SampleAccentedOffset + 2] = 0x80;
+                payload[SampleAccentedOffset + 3] = (byte)'a';
+                break;
+            case "overlong-three-byte-unit":
+                payload[SampleCjkOffset + 2] = 0xC0;
+                payload[SampleCjkOffset + 3] = 0;
+                break;
+            case "invalid-lead-byte":
+                payload[SampleCjkOffset + 2] = 0xC4;
+                break;
+            case "no-dictionary":
+                BinaryPrimitives.WriteUInt16LittleEndian(payload.AsSpan(SampleAlphaOffset + 7), 0);
+                break;
+            case "unknown-dictionary":
+                BinaryPrimitives.WriteUInt16LittleEndian(payload.AsSpan(SampleAlphaOffset + 9), 2);
+                break;
+            case "dictionaries-out-of-order":
+                BinaryPrimitives.WriteUInt16LittleEndian(payload.AsSpan(SampleBetaOffset + 14), 0);
+                break;
+            case "zero-rank":
+                BinaryPrimitives.WriteInt32LittleEndian(payload.AsSpan(SampleAlphaOffset + 11), 0);
+                break;
+            case "duplicate-graph-key":
+                BinaryPrimitives.WriteUInt16LittleEndian(payload.AsSpan(SamplePayloadLength - 6), 'a');
+                break;
+            case "empty-neighbor":
+                payload[SamplePayloadLength - 10] = 0;
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(tamper));
@@ -285,47 +340,46 @@ public sealed class DataFormatTests
 
     [Theory]
     [InlineData("dictionary-name")]
-    [InlineData("word")]
+    [InlineData("duplicate-dictionary-name")]
     [InlineData("graph-name")]
-    [InlineData("neighbor")]
-    internal void EmptyZxcvbnFieldsAreRejectedLikeTheWriterRejectsThem(string field)
+    [InlineData("duplicate-graph-name")]
+    internal void InvalidZxcvbnNamesAreRejected(string field)
     {
         var writer = new PayloadWriter();
         writer.WriteUInt16(ZxcvbnDataFormat.Version);
-        if (field is "dictionary-name" or "word")
+        if (field is "dictionary-name" or "duplicate-dictionary-name")
         {
-            writer.WriteByte(1);
+            writer.WriteUInt16(2);
             if (field == "dictionary-name")
             {
                 writer.WriteByte(0);
-                writer.WriteInt32(0);
             }
             else
             {
                 writer.WriteShortAscii("words");
-                writer.WriteInt32(1);
-                writer.WriteByte(0);
+                writer.WriteShortAscii("words");
             }
 
+            writer.WriteInt32(0);
             writer.WriteByte(0);
         }
         else
         {
-            writer.WriteByte(0);
-            writer.WriteByte(1);
+            writer.WriteUInt16(0);
+            writer.WriteInt32(0);
+            writer.WriteByte(2);
             if (field == "graph-name")
             {
                 writer.WriteByte(0);
-                writer.WriteByte(1);
-                writer.WriteUInt16(0);
             }
             else
             {
-                writer.WriteShortAscii("qwerty");
-                writer.WriteByte(1);
-                writer.WriteUInt16(1);
-                writer.WriteUInt16('a');
-                writer.WriteByte(0);
+                for (int g = 0; g < 2; g++)
+                {
+                    writer.WriteShortAscii("qwerty");
+                    writer.WriteByte(1);
+                    writer.WriteUInt16(0);
+                }
             }
         }
 
@@ -335,6 +389,7 @@ public sealed class DataFormatTests
 
     [Theory]
     [InlineData("word-count")]
+    [InlineData("hit-count")]
     [InlineData("key-count")]
     internal void DeclaredZxcvbnSizesBeyondThePayloadAreRejectedBeforeAllocating(string field)
     {
@@ -342,13 +397,25 @@ public sealed class DataFormatTests
         writer.WriteUInt16(ZxcvbnDataFormat.Version);
         if (field == "word-count")
         {
-            writer.WriteByte(1);
+            writer.WriteUInt16(1);
             writer.WriteShortAscii("words");
-            writer.WriteInt32(10_000_000);
+            writer.WriteInt32(ZxcvbnDataFormat.MaxWordCount);
+        }
+        else if (field == "hit-count")
+        {
+            writer.WriteUInt16(1);
+            writer.WriteShortAscii("words");
+            writer.WriteInt32(1);
+            writer.WriteByte(0);
+            writer.WriteByte(1);
+            writer.WriteByte((byte)'a');
+            writer.WriteUInt16(ushort.MaxValue);
+            writer.WriteBytes(new byte[8]);
         }
         else
         {
-            writer.WriteByte(0);
+            writer.WriteUInt16(0);
+            writer.WriteInt32(0);
             writer.WriteByte(1);
             writer.WriteShortAscii("qwerty");
             writer.WriteByte(byte.MaxValue);
@@ -364,12 +431,14 @@ public sealed class DataFormatTests
     [Fact]
     internal void NeighborsAsLongAsTheNullMarkerCannotBeWritten()
     {
-        string longest = new('a', byte.MaxValue - 1);
-        var data = new ZxcvbnRawData([], [new RawGraph("qwerty", 1, [new RawGraphKey('a', [longest])])]);
+        string longest = new((char)0x0436, byte.MaxValue - 1);
+        var data = new ZxcvbnRawData([], WordIndex.Build([]), [new RawGraph("jcuken", 1, [new RawGraphKey((char)0x0436, [longest])])]);
         ZxcvbnRawData copy = ZxcvbnDataFormat.Deserialize(ZxcvbnDataFormat.Serialize(data));
-        Assert.Equal(longest, Assert.Single(Assert.Single(copy.Graphs).Keys).Neighbors[0]);
+        RawGraphKey key = Assert.Single(Assert.Single(copy.Graphs).Keys);
+        Assert.Equal((char)0x0436, key.Key);
+        Assert.Equal(longest, key.Neighbors[0]);
 
-        var ambiguous = new ZxcvbnRawData([], [new RawGraph("qwerty", 1, [new RawGraphKey('a', [new string('a', byte.MaxValue)])])]);
+        var ambiguous = new ZxcvbnRawData([], WordIndex.Build([]), [new RawGraph("qwerty", 1, [new RawGraphKey('a', [new string('a', byte.MaxValue)])])]);
         Assert.Throws<ArgumentException>(() => ZxcvbnDataFormat.Serialize(ambiguous));
     }
 
@@ -390,59 +459,13 @@ public sealed class DataFormatTests
     [Fact]
     internal void ZxcvbnSerializerRejectsDataItCannotEncode()
     {
+        WordIndex words = WordIndex.Build([["ok"]]);
         Assert.Throws<ArgumentNullException>(() => ZxcvbnDataFormat.Serialize(null!));
-        Assert.Throws<ArgumentException>(() => ZxcvbnDataFormat.Serialize(new ZxcvbnRawData(
-            [],
-            [new RawGraph("qwerty", 2, [new RawGraphKey('a', ["b"])])])));
-        Assert.Throws<ArgumentException>(() => ZxcvbnDataFormat.Serialize(new ZxcvbnRawData([new RawDictionary("words", ["ok", ""])], [])));
-        Assert.Throws<ArgumentException>(() => ZxcvbnDataFormat.Serialize(new ZxcvbnRawData([new RawDictionary(string.Empty, ["ok"])], [])));
-        Assert.Throws<ArgumentException>(() => ZxcvbnDataFormat.Serialize(new ZxcvbnRawData([], [new RawGraph("qwerty", 1, [new RawGraphKey('a', ["é"])])])));
-    }
-
-    [Fact]
-    internal void ZxcvbnDataRequiresTheFourGraphsInOrder()
-    {
-        RawGraph[] graphs = [SampleGraph("qwerty"), SampleGraph("dvorak"), SampleGraph("keypad"), SampleGraph("mac_keypad")];
-        RawDictionary[] dictionaries = [new RawDictionary("passwords", ["password", "123456"])];
-
-        ZxcvbnData data = ZxcvbnData.Create(new ZxcvbnRawData(dictionaries, graphs));
-        Assert.Equal(["passwords"], data.DictionaryNames);
-        Assert.Equal(2, data.KeyboardStartingPositions);
-        Assert.Equal(1.0, data.KeyboardAverageDegree);
-        Assert.Equal(2, data.KeypadStartingPositions);
-        Assert.Equal(1.0, data.KeypadAverageDegree);
-        Assert.True(data.Trie.TryGetFirstEntry("123456", out TrieEntry entry));
-        Assert.Equal(new TrieEntry(0, 2), entry);
-
-        Assert.Throws<ArgumentNullException>(() => ZxcvbnData.Create(null!));
-        Assert.Throws<InvalidDataException>(() => ZxcvbnData.Create(new ZxcvbnRawData(dictionaries, graphs[..3])));
-        Assert.Throws<InvalidDataException>(() => ZxcvbnData.Create(new ZxcvbnRawData(dictionaries, [.. graphs, SampleGraph("extra")])));
-        Assert.Throws<InvalidDataException>(() => ZxcvbnData.Create(new ZxcvbnRawData(dictionaries, [graphs[1], graphs[0], graphs[2], graphs[3]])));
-        Assert.Throws<InvalidDataException>(() => ZxcvbnData.Create(new ZxcvbnRawData(dictionaries, [graphs[0], graphs[1], SampleGraph("numpad"), graphs[3]])));
-    }
-
-    [Fact]
-    internal void AdjacencyGraphsRejectNonAsciiAndDuplicateKeys()
-    {
-        Assert.Throws<ArgumentNullException>(() => new AdjacencyGraph(null!));
-        Assert.Throws<InvalidDataException>(() => new AdjacencyGraph(new RawGraph("qwerty", 1, [new RawGraphKey('\u0080', [null])])));
-        Assert.Throws<InvalidDataException>(() => new AdjacencyGraph(new RawGraph("qwerty", 1, [new RawGraphKey('a', ["b"]), new RawGraphKey('a', [null])])));
-    }
-
-    [Fact]
-    internal void AdjacencyGraphsExposeNeighborsOnlyForKnownKeys()
-    {
-        var dvorak = new AdjacencyGraph(new RawGraph("dvorak", 2, [new RawGraphKey('a', ["b", null]), new RawGraphKey('b', ["a", "c"])]));
-        Assert.True(dvorak.IsKeyboard);
-        Assert.Equal(2, dvorak.SlotCount);
-        Assert.Equal(2, dvorak.StartingPositions);
-        Assert.Equal(1.5, dvorak.AverageDegree);
-        Assert.Equal(["b", null], dvorak.GetNeighbors('a').ToArray());
-        Assert.Empty(dvorak.GetNeighbors('z').ToArray());
-        Assert.Empty(dvorak.GetNeighbors('é').ToArray());
-
-        var keypad = new AdjacencyGraph(new RawGraph("keypad", 1, [new RawGraphKey('1', ["2"])]));
-        Assert.False(keypad.IsKeyboard);
+        Assert.Throws<ArgumentException>(() => ZxcvbnDataFormat.Serialize(new ZxcvbnRawData([], WordIndex.Build([]), [new RawGraph("qwerty", 2, [new RawGraphKey('a', ["b"])])])));
+        Assert.Throws<ArgumentException>(() => ZxcvbnDataFormat.Serialize(new ZxcvbnRawData([], WordIndex.Build([]), [new RawGraph("qwerty", 1, [new RawGraphKey('a', [string.Empty])])])));
+        Assert.Throws<ArgumentException>(() => ZxcvbnDataFormat.Serialize(new ZxcvbnRawData([], words, [])));
+        Assert.Throws<ArgumentException>(() => ZxcvbnDataFormat.Serialize(new ZxcvbnRawData([string.Empty], words, [])));
+        Assert.Throws<ArgumentException>(() => ZxcvbnDataFormat.Serialize(new ZxcvbnRawData([.. Enumerable.Range(0, WordIndex.MaxDictionaries + 1).Select(d => "d" + d)], WordIndex.Build([]), [])));
     }
 
     private static byte[] LoadZxcvbnPayload() =>
@@ -456,9 +479,7 @@ public sealed class DataFormatTests
     }
 
     private static ZxcvbnRawData SampleRawData() => new(
-        [new RawDictionary("words", ["alpha", "beta"])],
-        [SampleGraph("qwerty")]);
-
-    private static RawGraph SampleGraph(string name) =>
-        new(name, 2, [new RawGraphKey('a', ["b", null]), new RawGraphKey('b', [null, "a"])]);
+        ["words", "more"],
+        WordIndex.Build([["alpha", "beta", "alpha"], ["beta", SampleAccentedWord, SampleCjkWord]]),
+        [new RawGraph("qwerty", 2, [new RawGraphKey('a', ["b", null]), new RawGraphKey('b', [null, "a"])])]);
 }
