@@ -1,7 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
 using Passium.Internal.Data;
-using Passium.Internal.Markov;
 using Passium.Internal.Zxcvbn;
 
 namespace Passium.Tests;
@@ -27,10 +26,7 @@ public sealed class DataFormatTests
         var writer = new PayloadWriter();
         writer.WriteByte(0xAB);
         writer.WriteUInt16(0x1234);
-        writer.WriteUInt32(0xDEADBEEF);
         writer.WriteInt32(-2);
-        writer.WriteUInt64(0x0102030405060708);
-        writer.WriteSingle(1.5f);
         writer.WriteBytes([9, 8, 7]);
         writer.WriteShortAscii("Hi ~!");
         byte[] bytes = writer.ToArray();
@@ -39,10 +35,7 @@ public sealed class DataFormatTests
         [
             0xAB,
             0x34, 0x12,
-            0xEF, 0xBE, 0xAD, 0xDE,
             0xFE, 0xFF, 0xFF, 0xFF,
-            0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01,
-            0x00, 0x00, 0xC0, 0x3F,
             9, 8, 7,
             5, (byte)'H', (byte)'i', (byte)' ', (byte)'~', (byte)'!',
         ];
@@ -51,12 +44,9 @@ public sealed class DataFormatTests
         var reader = new SpanReader(bytes);
         Assert.Equal(0xAB, reader.ReadByte());
         Assert.Equal(0x1234, reader.ReadUInt16());
-        Assert.Equal(0xDEADBEEFu, reader.ReadUInt32());
         Assert.Equal(-2, reader.ReadInt32());
-        Assert.Equal(0x0102030405060708UL, reader.ReadUInt64());
-        Assert.Equal(1.5f, reader.ReadSingle());
         byte[] raw = reader.ReadBytes(3).ToArray();
-        Assert.Equal(expected[23..26], raw);
+        Assert.Equal(expected[7..10], raw);
         Assert.False(reader.IsAtEnd);
         Assert.Equal("Hi ~!", reader.ReadAscii(reader.ReadByte()));
         Assert.True(reader.IsAtEnd);
@@ -67,14 +57,14 @@ public sealed class DataFormatTests
     internal void WriterGrowsBeyondItsInitialBuffer()
     {
         var writer = new PayloadWriter();
-        for (uint k = 0; k < 40_000; k++)
+        for (int k = 0; k < 40_000; k++)
         {
-            writer.WriteUInt32(k);
+            writer.WriteInt32(k);
         }
 
         byte[] bytes = writer.ToArray();
         Assert.Equal(160_000, bytes.Length);
-        Assert.Equal(39_999u, BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(bytes.Length - 4)));
+        Assert.Equal(39_999, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(bytes.Length - 4)));
     }
 
     [Theory]
@@ -105,7 +95,7 @@ public sealed class DataFormatTests
         Assert.Throws<InvalidDataException>(() =>
         {
             var reader = new SpanReader(data);
-            reader.ReadUInt32();
+            reader.ReadInt32();
         });
         Assert.Throws<InvalidDataException>(() =>
         {
@@ -116,7 +106,7 @@ public sealed class DataFormatTests
         {
             var reader = new SpanReader(data);
             reader.ReadByte();
-            reader.ReadUInt64();
+            reader.ReadInt32();
         });
         Assert.Throws<InvalidDataException>(() =>
         {
@@ -127,7 +117,7 @@ public sealed class DataFormatTests
         Assert.Throws<InvalidDataException>(() =>
         {
             var reader = new SpanReader([]);
-            reader.ReadSingle();
+            reader.ReadUInt16();
         });
     }
 
@@ -202,7 +192,7 @@ public sealed class DataFormatTests
         Assert.Throws<InvalidDataException>(() => EmbeddedData.LoadVerifiedPayload("Passium.Data.missing.bin", EmbeddedResourceDigests.Zxcvbn, ZxcvbnDataFormat.Kind));
         Assert.Throws<InvalidDataException>(() => EmbeddedData.LoadVerifiedPayload(EmbeddedData.ZxcvbnResourceName, EmbeddedResourceDigests.Zxcvbn[..31], ZxcvbnDataFormat.Kind));
         Assert.Throws<InvalidDataException>(() => EmbeddedData.LoadVerifiedPayload(EmbeddedData.ZxcvbnResourceName, [], ZxcvbnDataFormat.Kind));
-        Assert.Throws<InvalidDataException>(() => EmbeddedData.LoadVerifiedPayload(EmbeddedData.ZxcvbnResourceName, EmbeddedResourceDigests.Zxcvbn, MarkovModelFormat.Kind));
+        Assert.Throws<InvalidDataException>(() => EmbeddedData.LoadVerifiedPayload(EmbeddedData.ZxcvbnResourceName, EmbeddedResourceDigests.Zxcvbn, "TEST"u8));
     }
 
     [Fact]

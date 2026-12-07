@@ -3,8 +3,8 @@ using BenchmarkDotNet.Attributes;
 namespace Passium.Benchmarks;
 
 /// <summary>
-/// Measures the time and memory of <see cref="PasswordToolkit.MeasureStrength(ReadOnlySpan{char}, AnalysisMethod)"/>
-/// with each analysis method, on ordinary and adversarial passwords.
+/// Measures the time and memory of <see cref="PasswordToolkit.MeasureStrength(ReadOnlySpan{char})"/> on ordinary and
+/// adversarial passwords.
 /// </summary>
 [MemoryDiagnoser]
 public class EvaluationBenchmarks
@@ -35,18 +35,8 @@ public class EvaluationBenchmarks
         PasswordToolkit.MeasureStrength("warmup");
     }
 
-    /// <summary>Measures the password with both estimators.</summary>
-    /// <returns>The result.</returns>
-    [Benchmark(Baseline = true)]
-    public PasswordStrengthResult Both() => PasswordToolkit.MeasureStrength(_password, AnalysisMethod.Both);
-
-    /// <summary>Measures the password with zxcvbn alone.</summary>
+    /// <summary>Measures the password.</summary>
     /// <returns>The result.</returns>
     [Benchmark]
-    public PasswordStrengthResult Zxcvbn() => PasswordToolkit.MeasureStrength(_password, AnalysisMethod.Zxcvbn);
-
-    /// <summary>Measures the password with the Markov model alone.</summary>
-    /// <returns>The result.</returns>
-    [Benchmark]
-    public PasswordStrengthResult Markov() => PasswordToolkit.MeasureStrength(_password, AnalysisMethod.Markov);
+    public PasswordStrengthResult MeasureStrength() => PasswordToolkit.MeasureStrength(_password);
 }

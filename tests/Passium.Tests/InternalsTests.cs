@@ -2,15 +2,14 @@ using System.Security.Cryptography;
 using System.Text;
 using Passium.Internal;
 using Passium.Internal.Data;
-using Passium.Internal.Markov;
 using Passium.Internal.Text;
 using Passium.Internal.Zxcvbn;
 
 namespace Passium.Tests;
 
 /// <summary>
-/// Unit tests for the internal building blocks: embedded data integrity, the Markov model, keyboard-layout
-/// transliteration, Latin diacritic folding, guess conversions and the zeroing of sensitive buffers.
+/// Unit tests for the internal building blocks: embedded data integrity, keyboard-layout transliteration, Latin
+/// diacritic folding, score thresholds and the zeroing of sensitive buffers.
 /// </summary>
 public sealed class InternalsTests
 {
@@ -36,69 +35,7 @@ public sealed class InternalsTests
     {
         byte[] wrongDigest = new byte[SHA256.HashSizeInBytes];
         Assert.Throws<InvalidDataException>(() => EmbeddedData.LoadVerifiedPayload(EmbeddedData.ZxcvbnResourceName, wrongDigest, ZxcvbnDataFormat.Kind));
-        Assert.Throws<InvalidDataException>(() => EmbeddedData.LoadVerifiedPayload(EmbeddedData.MarkovResourceName, EmbeddedResourceDigests.Zxcvbn, MarkovModelFormat.Kind));
-        Assert.NotEmpty(EmbeddedData.LoadVerifiedPayload(EmbeddedData.MarkovResourceName, EmbeddedResourceDigests.Markov, MarkovModelFormat.Kind));
-    }
-
-    [Fact]
-    internal void MarkovEstimatesAreMonotonicInBits()
-    {
-        MarkovModel model = MarkovModel.Shared;
-        double previous = model.EstimateGuessesLog2(0);
-        for (double bits = 0.25; bits < 400; bits += 0.25)
-        {
-            double current = model.EstimateGuessesLog2(bits);
-            Assert.True(current >= previous, $"not monotonic at {bits} bits");
-            Assert.True(current <= bits + 1e-9, $"rank exceeds 1/p at {bits} bits");
-            previous = current;
-        }
-
-        Assert.Equal(0, model.EstimateGuessesLog2(double.NaN));
-    }
-
-    [Fact]
-    internal void MarkovModelIsAProperProbabilityDistribution()
-    {
-        MarkovModelData data = MarkovModelFormat.Deserialize(EmbeddedData.LoadVerifiedPayload(EmbeddedData.MarkovResourceName, EmbeddedResourceDigests.Markov, MarkovModelFormat.Kind));
-        var scorer = new MarkovScorer(data);
-        int[][] histories =
-        [
-            [0, 0, 0, 0],
-            [0, 0, 0, MarkovSymbols.FromRune(new Rune('p'))],
-            [MarkovSymbols.FromRune(new Rune('p')), MarkovSymbols.FromRune(new Rune('a')), MarkovSymbols.FromRune(new Rune('s')), MarkovSymbols.FromRune(new Rune('s'))],
-            [MarkovSymbols.FromRune(new Rune('1')), MarkovSymbols.FromRune(new Rune('2')), MarkovSymbols.FromRune(new Rune('3')), MarkovSymbols.FromRune(new Rune('4'))],
-            [MarkovSymbols.Other, MarkovSymbols.Other, MarkovSymbols.FromRune(new Rune('~')), MarkovSymbols.FromRune(new Rune(' '))],
-        ];
-        foreach (int[] h in histories)
-        {
-            int context4 = scorer.Order4.Find(MarkovSymbols.Key3(h[1], h[2], h[3]));
-            int context5 = scorer.Order5.Find(MarkovSymbols.Key4(h[0], h[1], h[2], h[3]));
-            double sum = 0;
-            for (int w = 0; w < MarkovSymbols.Count; w++)
-            {
-                sum += scorer.SymbolProbability(context4, context5, h[2], h[3], w);
-            }
-
-            Assert.Equal(1.0, sum, 9);
-        }
-    }
-
-    [Fact]
-    internal void MarkovSymbolsCoverPrintableAsciiAndOther()
-    {
-        Assert.Equal(1, MarkovSymbols.FromRune(new Rune(' ')));
-        Assert.Equal(95, MarkovSymbols.FromRune(new Rune('~')));
-        Assert.Equal(MarkovSymbols.Other, MarkovSymbols.FromRune(new Rune(0x00F1)));
-        Assert.Equal(MarkovSymbols.Other, MarkovSymbols.FromRune(new Rune(0x1F511)));
-        Assert.Equal(MarkovSymbols.Other, MarkovSymbols.FromRune(new Rune('\t')));
-    }
-
-    [Fact]
-    internal void MarkovRatesCommonPasswordsBelowRandomOnes()
-    {
-        MarkovModel model = MarkovModel.Shared;
-        Assert.True(model.ComputeBits("password") < model.ComputeBits("q7#Vz!2kP0"));
-        Assert.True(model.ComputeBits("iloveyou") < model.ComputeBits("uoyevoli"));
+        Assert.NotEmpty(EmbeddedData.LoadVerifiedPayload(EmbeddedData.ZxcvbnResourceName, EmbeddedResourceDigests.Zxcvbn, ZxcvbnDataFormat.Kind));
     }
 
     [Fact]
@@ -144,16 +81,6 @@ public sealed class InternalsTests
         Assert.Null(LatinFolding.Fold("пароль йод"));
         Assert.Null(LatinFolding.Fold("ελλάδα \u2C00\u0301 \u4E2D\u0301 \uA840\u0301 \U00010000\u0301"));
         Assert.Null(LatinFolding.Fold("×\u0301 ¡¿ \U0001F600"));
-    }
-
-    [Fact]
-    internal void GuessConversionFromLog2IsSafeForExtremeValues()
-    {
-        Assert.Equal(0, StrengthAnalyzer.FromLog2(double.NaN));
-        Assert.Equal(1024, StrengthAnalyzer.FromLog2(10));
-        Assert.Equal(1, StrengthAnalyzer.FromLog2(0));
-        Assert.Equal(double.MaxValue, StrengthAnalyzer.FromLog2(1100));
-        Assert.Equal(double.MaxValue, StrengthAnalyzer.FromLog2(double.PositiveInfinity));
     }
 
     [Fact]

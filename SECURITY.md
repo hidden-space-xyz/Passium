@@ -25,13 +25,12 @@ Applications remain responsible for:
    and throws `InvalidDataException` if it has been altered.
 2. Pass passwords as a `ReadOnlySpan<char>` over an array you zero afterwards, or a `SecurePassword`, rather than a
    `string`.
-3. Keep the default `AnalysisMethod.Both`, which keeps the more pessimistic of the two estimators.
-4. Call `CheckBreachAsync` only when the password is submitted, and treat `BreachStatus.Unavailable` as a failure:
+3. Call `CheckBreachAsync` only when the password is submitted, and treat `BreachStatus.Unavailable` as a failure:
    accept only `NotBreached`.
-5. Apply NFC normalization before hashing the password for storage, so that the checked and the stored strings match.
-6. Generate passwords with at least 15 characters when they are the only factor, and dispose the `SecurePassword` as
+4. Apply NFC normalization before hashing the password for storage, so that the checked and the stored strings match.
+5. Generate passwords with at least 15 characters when they are the only factor, and dispose the `SecurePassword` as
    soon as the password has been delivered.
-7. Treat strength estimates as one control among several: enforce MFA where required by your assurance level.
+6. Treat strength estimates as one control among several: enforce MFA where required by your assurance level.
 
 ## Design assurances
 

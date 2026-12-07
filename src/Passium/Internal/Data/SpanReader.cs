@@ -20,13 +20,7 @@ internal ref struct SpanReader
 
     public ushort ReadUInt16() => BinaryPrimitives.ReadUInt16LittleEndian(Take(2));
 
-    public uint ReadUInt32() => BinaryPrimitives.ReadUInt32LittleEndian(Take(4));
-
     public int ReadInt32() => BinaryPrimitives.ReadInt32LittleEndian(Take(4));
-
-    public ulong ReadUInt64() => BinaryPrimitives.ReadUInt64LittleEndian(Take(8));
-
-    public float ReadSingle() => BinaryPrimitives.ReadSingleLittleEndian(Take(4));
 
     public ReadOnlySpan<byte> ReadBytes(int count)
     {

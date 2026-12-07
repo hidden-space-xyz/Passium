@@ -1,12 +1,12 @@
 # Third-party notices
 
 Passium is licensed under the GNU General Public License v3.0 (see `LICENSE`). It contains a port of an algorithm
-and data from the projects listed below, which remain available under their own licenses; their notices must
+and data from the project listed below, which remain available under their own licenses; their notices must
 accompany every copy of Passium.
 
 ## zxcvbn-ts
 
-Passium's pattern-matching estimator is a C# port of `@zxcvbn-ts/core` 4.3.0, which descends from Dropbox's zxcvbn,
+Passium's strength estimator is a C# port of `@zxcvbn-ts/core` 4.3.0, which descends from Dropbox's zxcvbn,
 and the embedded resource `src/Passium/Data/zxcvbn.bin` contains the dictionaries and keyboard adjacency graphs of
 the 24 zxcvbn-ts language packages listed in `data/SOURCES.md`.
 
@@ -151,36 +151,3 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 **Word sequences and keyboard graphs.** The number, weekday, month, season, color, direction, size, military
 alphabet, planet and zodiac lists and the `azerty`, `dvorak`, `jcuken`, `keypad`, `keypadMac`, `qwerty` and `qwertz`
 adjacency graphs were written by the zxcvbn-ts authors.
-
-## SecLists
-
-The embedded Markov model `src/Passium/Data/markov.bin` contains character n-gram statistics computed from
-`Passwords/Common-Credentials/Pwdb_top-1000000.txt` and
-`Passwords/Common-Credentials/xato-net-10-million-passwords-1000000.txt`. The passwords themselves are not
-distributed.
-
-Source: https://github.com/danielmiessler/SecLists (commit d5812f847177eb614638b39093a7c7a47e4fd4fe).
-
-```
-MIT License
-
-Copyright (c) 2018 Daniel Miessler
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```

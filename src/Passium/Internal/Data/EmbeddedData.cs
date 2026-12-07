@@ -6,7 +6,6 @@ namespace Passium.Internal.Data;
 internal static class EmbeddedData
 {
     public const string ZxcvbnResourceName = "Passium.Data.zxcvbn.bin";
-    public const string MarkovResourceName = "Passium.Data.markov.bin";
 
     private const int MaxResourceLength = 32 * 1024 * 1024;
 

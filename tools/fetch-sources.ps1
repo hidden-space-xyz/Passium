@@ -48,10 +48,6 @@ foreach ($npm in $npmPackages) {
         })
 }
 
-$sources.Add(@{ Path = 'seclists/Pwdb_top-1000000.txt'; Url = 'https://raw.githubusercontent.com/danielmiessler/SecLists/d5812f847177eb614638b39093a7c7a47e4fd4fe/Passwords/Common-Credentials/Pwdb_top-1000000.txt'; Sha256 = 'e9a88f67aafe65496682dc374559ee714e978bee50314767494c3e37a18c9fc8' })
-$sources.Add(@{ Path = 'seclists/xato-net-10-million-passwords-1000000.txt'; Url = 'https://raw.githubusercontent.com/danielmiessler/SecLists/d5812f847177eb614638b39093a7c7a47e4fd4fe/Passwords/Common-Credentials/xato-net-10-million-passwords-1000000.txt'; Sha256 = '424a3e03a17df0a2bc2b3ca749d81b04e79d59cb7aeec8876a5a3f308d0caf51' })
-$sources.Add(@{ Path = 'seclists/LICENSE'; Url = 'https://raw.githubusercontent.com/danielmiessler/SecLists/d5812f847177eb614638b39093a7c7a47e4fd4fe/LICENSE'; Sha256 = '3dbdc93d5f8829de0941744841730a09c106d0732e5ae0e98ca1d77be7ded66c' })
-
 foreach ($source in $sources) {
     $target = Join-Path $Destination $source.Path
     New-Item -ItemType Directory -Force -Path (Split-Path $target -Parent) | Out-Null
@@ -75,14 +71,10 @@ if (Test-Path $modules) {
 }
 
 foreach ($source in $sources) {
-    if (-not $source.ContainsKey('Package')) {
-        continue
-    }
-
     $packageDir = Join-Path $modules ($source.Package -split '/')
     New-Item -ItemType Directory -Force -Path $packageDir | Out-Null
     tar -xzf (Join-Path $Destination $source.Path) -C $packageDir --strip-components=1
     if ($LASTEXITCODE -ne 0) { throw "Could not extract $($source.Path)" }
 }
 
-Write-Host "Extracted $(@($sources | Where-Object { $_.ContainsKey('Package') }).Count) npm packages to $modules"
+Write-Host "Extracted $($sources.Count) npm packages to $modules"

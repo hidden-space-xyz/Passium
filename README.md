@@ -28,7 +28,7 @@ with three methods built for critical .NET 10 systems.**
 
 ## 📋 What Passium Does For You
 
-- **📏 Measure Strength** — A 5-level grade and the estimated entropy in bits, from zxcvbn, a Markov model or both
+- **📏 Measure Strength** — A 5-level grade and the estimated entropy in bits, from zxcvbn
 - **🔍 Catch Breached Passwords** — A Have I Been Pwned check that sends only 5 hexadecimal characters of the hash
 - **🎲 Generate Passwords** — Random passwords from the operating system's cryptographically secure generator
 - **🔒 Keep Secrets Secret** — Passwords never appear in results, exceptions or `ToString()`, and every copy is zeroed
@@ -37,34 +37,32 @@ with three methods built for critical .NET 10 systems.**
 
 - **🧮 zxcvbn-ts 4.3.0 Port** — Clean-room C# port with bit-for-bit parity against the reference implementation (52,348 test vectors)
 - **🌍 23 Languages** — The dictionaries of every zxcvbn-ts language package: 1.3 million common words, names and word sequences, so `desarrollador` or `Entwickler` are as weak as `developer`
-- **🔗 Markov Model** — Order-5 character model with interpolated Witten-Bell smoothing and guess numbers calibrated by Monte Carlo sampling, the approach Microsoft Edge adopted in Edge 147
-- **📉 Most Pessimistic Signal Wins** — `AnalysisMethod.Both` keeps the lower of both estimates
 - **🌐 Unicode Aware** — NFC normalization, an NFKC check against full-width look-alikes, Latin diacritic folding (`contraseña` is also measured as `contrasena`) and QWERTY transliteration of Cyrillic and Greek keyboard walks
 - **🚫 Fail Closed** — Any Have I Been Pwned failure is `Unavailable`, never `NotBreached`, and default results read as the weakest outcome
 - **🧹 Zeroed Memory** — Internal copies and generated passwords live in pinned buffers that are wiped after use
-- **🛡️ Verified Embedded Data** — Dictionaries and the Markov model are checked against SHA-256 digests compiled into the assembly
+- **🛡️ Verified Embedded Data** — The dictionaries are checked against a SHA-256 digest compiled into the assembly
 - **⏱️ Bounded Work** — Every method accepts at most 512 characters, and no regular expressions run on untrusted input
 - **📦 Zero Dependencies** — No NuGet packages; trimmable, AOT-compatible and thread-safe
 - **👁️ Zero Data Collection** — No telemetry, no logging and no network access except the breach check you call
 - **💯 Completely Free** — Open-source and free to use, forever
 
 [docs/how-it-works.md](docs/how-it-works.md) explains how the strength is computed, the parity with zxcvbn, the
-Markov model, the breach check, the generator, the standards mapping and the benchmark figures.
+breach check, the generator, the standards mapping and the benchmark figures.
 
 ## 🚀 Usage
 
 The whole API is the static class `PasswordToolkit`:
 
-| Method                              | Takes                                                                  | Returns                                                                                        |
-| ----------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `MeasureStrength(password, method)` | The password and `AnalysisMethod.Both` (default), `Zxcvbn` or `Markov` | `PasswordStrengthResult`: `Strength` (`VeryWeak` to `VeryStrong`) and `EntropyBits`            |
-| `CheckBreachAsync(password)`        | The password                                                           | `BreachStatus.Breached`, `NotBreached` or `Unavailable` (the service did not answer correctly) |
-| `Generate(length, characterSets)`   | 8 to 512 characters and `CharacterSets` flags (default `All`)          | A `SecurePassword`, zeroed when disposed                                                       |
+| Method                            | Takes                                                         | Returns                                                                                        |
+| --------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `MeasureStrength(password)`       | The password                                                  | `PasswordStrengthResult`: `Strength` (`VeryWeak` to `VeryStrong`) and `EntropyBits`            |
+| `CheckBreachAsync(password)`      | The password                                                  | `BreachStatus.Breached`, `NotBreached` or `Unavailable` (the service did not answer correctly) |
+| `Generate(length, characterSets)` | 8 to 512 characters and `CharacterSets` flags (default `All`) | A `SecurePassword`, zeroed when disposed                                                       |
 
 ```csharp
 using Passium;
 
-PasswordStrengthResult strength = PasswordToolkit.MeasureStrength(password, AnalysisMethod.Both);
+PasswordStrengthResult strength = PasswordToolkit.MeasureStrength(password);
 if (strength.Strength < PasswordStrength.VeryStrong)
 {
     // Ask for a stronger password.
@@ -141,7 +139,7 @@ symbols (`Passium.<version>.nupkg` and `Passium.<version>.snupkg`), each with a 
 | **No secrets in results**   | Results, exceptions and `ToString()` never contain the password; `PasswordStrengthResult.ToString()` shows the grade only                                                  |
 | **Memory hygiene**          | Internal copies of the password (normalized forms, UTF-8 bytes, SHA-1 digests, random bytes) live in pinned arrays zeroed with `CryptographicOperations.ZeroMemory`        |
 | **Generated passwords**     | `RandomNumberGenerator` (the operating system CSPRNG), rejection sampling without modulo bias, delivered in a `SecurePassword` that is zeroed on `Dispose` or finalization |
-| **Embedded data integrity** | Dictionaries and the Markov model are checked in constant time against SHA-256 digests compiled into the assembly; a mismatch throws `InvalidDataException`                |
+| **Embedded data integrity** | The dictionaries are checked in constant time against a SHA-256 digest compiled into the assembly; a mismatch throws `InvalidDataException`                                |
 | **Bounded work**            | Inputs above 512 UTF-16 code units are rejected, forms that NFKC or diacritic folding expand are cut at 512, and no regular expressions run on untrusted input             |
 | **Fail closed**             | Any breach check failure is `BreachStatus.Unavailable`, which is also the default value; a default `PasswordStrengthResult` is `VeryWeak` with 0 bits                      |
 | **Breach check transport**  | Padded k-anonymity requests over HTTPS with TLS 1.2/1.3 and revocation checks, without redirects, cookies or trace headers, limited to 1 MiB and 5 seconds                 |
@@ -160,7 +158,7 @@ checklist for integrators and explains how to report a vulnerability.
 
 - 🧹 Managed memory cannot be guaranteed to be erased: your own buffers and strings and copies made by the runtime are outside Passium's control
 - ⏱️ Measurement time depends on the password content. Do not expose it to untrusted parties at a granularity that matters to you
-- 📦 The first measurement loads and verifies the dictionaries and the Markov model (about 0.3 s and 44 MiB kept in memory); call `MeasureStrength` once at startup to keep that out of the first request
+- 📦 The first measurement loads and verifies the dictionaries (about 0.25 s and 32 MiB kept in memory); call `MeasureStrength` once at startup to keep that out of the first request
 - 🔍 The breach service learns 20 bits of the SHA-1 hash. Check once on submission, never on every keystroke
 - 🌐 `CheckBreachAsync` needs outbound HTTPS to `api.pwnedpasswords.com`; behind a proxy it uses the system proxy settings, and in isolated networks it always returns `Unavailable`
 
@@ -199,12 +197,12 @@ locale. `dotnet run -c Release --project benchmarks/Passium.Benchmarks` runs the
 ```text
 Passium/
 ├── src/Passium/                    Library: PasswordToolkit, its parameter and result types and Internal
-├── src/Passium/Data/               Embedded zxcvbn dictionaries and Markov model, verified by SHA-256
+├── src/Passium/Data/               Embedded zxcvbn dictionaries, verified by SHA-256
 ├── tests/Passium.Tests/            xUnit suite: strength, breach check, generator, internals and zxcvbn parity
 ├── benchmarks/Passium.Benchmarks/  BenchmarkDotNet measurements
 ├── tools/                          Data builder, zxcvbn parity scripts and the reproducible data pipeline
 ├── data/                           Pinned inputs and the hashes of every generated artifact
-├── docs/                           How Passium works and the Markov model build report
+├── docs/                           How Passium works
 ├── scripts/                        Coverage gate
 └── .github/workflows/              CI, CodeQL and release pipelines
 ```
@@ -248,7 +246,7 @@ dotnet run --file scripts/check-coverage.cs -- TestResults/coverage/report/Summa
 dotnet format whitespace Passium.slnx --verify-no-changes
 ```
 
-Security and estimator accuracy improvements are especially welcome. Changes to the estimators need a recognised
+Security and estimator accuracy improvements are especially welcome. Changes to the estimator need a recognised
 source (NIST, OWASP, peer-reviewed work or official API documentation).
 
 ### For maintainers
@@ -266,20 +264,14 @@ grouped `bump:` pull request against `develop` every Saturday.
 - OWASP Application Security Verification Standard 5.0, V6 Authentication. <https://github.com/OWASP/ASVS/tree/master/5.0/en>
 - D. L. Wheeler, *zxcvbn: Low-Budget Password Strength Estimation*, USENIX Security 2016. <https://github.com/dropbox/zxcvbn>
 - zxcvbn-ts, *zxcvbn for TypeScript and its language packages*, version 4.3.0. <https://github.com/zxcvbn-ts/zxcvbn>
-- Microsoft Edge team, *Using Markov models for password complexity estimation in Microsoft Edge*, 2026. <https://microsoftedge.github.io/edgevr/posts/Using-Markov-model-for-password-complexity-estimation-in-microsoft-edge/>
-- C. Castelluccia, M. Dürmuth, D. Perito, *Adaptive Password-Strength Meters from Markov Models*, NDSS 2012.
-- J. Ma, W. Yang, M. Luo, N. Li, *A Study of Probabilistic Password Models*, IEEE S&P 2014.
-- M. Dell'Amico, M. Filippone, *Monte Carlo Strength Evaluation: Fast and Reliable Password Checking*, ACM CCS 2015.
-- I. H. Witten, T. C. Bell, *The Zero-Frequency Problem*, IEEE Transactions on Information Theory, 1991.
 - Unicode CLDR 49, *Latin-ASCII transform*. <https://github.com/unicode-org/cldr/blob/release-49/common/transforms/Latin-ASCII.xml>
-- D. Wang et al., *Zipf's Law in Passwords*, IEEE TIFS 2017.
 - Have I Been Pwned API v3, Pwned Passwords. <https://haveibeenpwned.com/API/v3#PwnedPasswords>
 
 ## 📜 License
 
 Passium is released under the [GNU General Public License v3.0](LICENSE). You are free to use, study, modify and
-redistribute it, and any derivative work must carry the same license. The embedded zxcvbn-ts and SecLists data remain
-under their own licenses and attributions; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+redistribute it, and any derivative work must carry the same license. The embedded zxcvbn-ts data remains under its
+own licenses and attributions; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 <p align="center">
   <img

@@ -25,18 +25,17 @@ public static class PasswordToolkit
     public const int MinGeneratedLength = 8;
 
     /// <summary>
-    /// Measures the strength of a password offline. The password is normalized to NFC, and its NFKC form, that form
-    /// without Latin diacritics and the QWERTY transliteration of Cyrillic and Greek letters are measured too, keeping
-    /// the weakest result.
+    /// Measures the strength of a password offline with the zxcvbn-ts 4.3.0 estimator and every language package:
+    /// dictionary words and names of 23 languages, keyboard walks, repeats, sequences, dates, separators, word sequences
+    /// and l33t. The password is normalized to NFC, and its NFKC form, that form without Latin diacritics and the QWERTY
+    /// transliteration of Cyrillic and Greek letters are measured too, keeping the weakest result.
     /// </summary>
     /// <param name="password">The password, at most <see cref="MaxLength"/> characters.</param>
-    /// <param name="method">The estimator to use. <see cref="AnalysisMethod.Both"/> keeps the lower estimate.</param>
     /// <returns>The strength grade and the estimated entropy in bits.</returns>
     /// <exception cref="ArgumentException">The password is longer than <see cref="MaxLength"/> or is not well-formed UTF-16.</exception>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="method"/> is not a defined value.</exception>
-    /// <exception cref="InvalidDataException">The embedded dictionaries or Markov model failed their integrity check.</exception>
-    public static PasswordStrengthResult MeasureStrength(ReadOnlySpan<char> password, AnalysisMethod method = AnalysisMethod.Both) =>
-        MeasureStrength(password, method, TimeProvider.System.GetUtcNow().Year);
+    /// <exception cref="InvalidDataException">The embedded dictionaries failed their integrity check.</exception>
+    public static PasswordStrengthResult MeasureStrength(ReadOnlySpan<char> password) =>
+        MeasureStrength(password, TimeProvider.System.GetUtcNow().Year);
 
     /// <summary>
     /// Checks whether a password appears in the Have I Been Pwned Pwned Passwords corpus using the k-anonymity range
@@ -82,15 +81,10 @@ public static class PasswordToolkit
         return PasswordGenerator.Generate(length, characterSets);
     }
 
-    internal static PasswordStrengthResult MeasureStrength(ReadOnlySpan<char> password, AnalysisMethod method, int referenceYear)
+    internal static PasswordStrengthResult MeasureStrength(ReadOnlySpan<char> password, int referenceYear)
     {
         EnsureValid(password);
-        if (!Enum.IsDefined(method))
-        {
-            throw new ArgumentOutOfRangeException(nameof(method), method, "The analysis method is not defined.");
-        }
-
-        return StrengthAnalyzer.Measure(password, method, referenceYear);
+        return StrengthAnalyzer.Measure(password, referenceYear);
     }
 
     private static void EnsureValid(ReadOnlySpan<char> password)

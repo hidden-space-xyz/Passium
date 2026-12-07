@@ -1,5 +1,4 @@
 using System.Text;
-using Passium.Internal.Markov;
 using Passium.Internal.Text;
 using Passium.Internal.Zxcvbn;
 
@@ -13,30 +12,30 @@ internal static class StrengthAnalyzer
         static () => new ZxcvbnEngine(ZxcvbnData.Shared),
         LazyThreadSafetyMode.ExecutionAndPublication);
 
-    public static PasswordStrengthResult Measure(ReadOnlySpan<char> wellFormed, AnalysisMethod method, int referenceYear)
+    public static PasswordStrengthResult Measure(ReadOnlySpan<char> wellFormed, int referenceYear)
     {
         using SensitiveBuffer<char> canonical = PasswordText.Normalize(wellFormed, NormalizationForm.FormC);
-        GuessEstimate weakest = Estimate(canonical.Span, method, referenceYear);
+        GuessEstimate weakest = Estimate(canonical.Span, referenceYear);
 
         using SensitiveBuffer<char>? compatibility = canonical.Span.IsNormalized(NormalizationForm.FormKC)
             ? null
             : PasswordText.Normalize(canonical.Span, NormalizationForm.FormKC);
         if (compatibility is not null)
         {
-            weakest = Weaker(weakest, Estimate(compatibility.Span, method, referenceYear));
+            weakest = Weaker(weakest, Estimate(compatibility.Span, referenceYear));
         }
 
         using SensitiveBuffer<char>? folded = LatinFolding.Fold(compatibility is null ? canonical.Span : compatibility.Span);
         if (folded is not null)
         {
-            weakest = Weaker(weakest, Estimate(folded.Span, method, referenceYear));
+            weakest = Weaker(weakest, Estimate(folded.Span, referenceYear));
         }
 
         if (KeyboardLayouts.ContainsMappableCharacters(canonical.Span))
         {
             using var mapped = new SensitiveBuffer<char>(canonical.Length);
             KeyboardLayouts.MapToQwerty(canonical.Span, mapped.Span);
-            weakest = Weaker(weakest, Estimate(mapped.Span, method, referenceYear));
+            weakest = Weaker(weakest, Estimate(mapped.Span, referenceYear));
         }
 
         return ToResult(weakest);
@@ -57,36 +56,10 @@ internal static class StrengthAnalyzer
             estimate.Log2Guesses > 0 ? estimate.Log2Guesses : 0);
     }
 
-    internal static double FromLog2(double log2)
-    {
-        if (double.IsNaN(log2))
-        {
-            return 0;
-        }
-
-        double value = double.Exp2(log2);
-        return double.IsPositiveInfinity(value) ? double.MaxValue : value;
-    }
-
-    private static GuessEstimate Estimate(ReadOnlySpan<char> text, AnalysisMethod method, int referenceYear) => method switch
-    {
-        AnalysisMethod.Zxcvbn => EstimateZxcvbn(text, referenceYear),
-        AnalysisMethod.Markov => EstimateMarkov(text),
-        _ => Weaker(EstimateZxcvbn(text, referenceYear), EstimateMarkov(text)),
-    };
-
-    private static GuessEstimate EstimateZxcvbn(ReadOnlySpan<char> text, int referenceYear)
+    private static GuessEstimate Estimate(ReadOnlySpan<char> text, int referenceYear)
     {
         ReadOnlySpan<char> analyzed = text[..PasswordText.AnalysisLength(text, PasswordToolkit.MaxLength)];
         ZxcvbnAnalysis analysis = Engine.Value.Analyze(analyzed, referenceYear);
         return new GuessEstimate(analysis.Guesses, Math.Log2(analysis.Guesses));
-    }
-
-    private static GuessEstimate EstimateMarkov(ReadOnlySpan<char> text)
-    {
-        ReadOnlySpan<char> analyzed = text[..PasswordText.AnalysisLength(text, PasswordToolkit.MaxLength)];
-        MarkovModel model = MarkovModel.Shared;
-        double log2 = model.EstimateGuessesLog2(model.ComputeBits(analyzed));
-        return new GuessEstimate(FromLog2(log2), log2);
     }
 }

@@ -18,18 +18,8 @@ internal static class CommandLine
                 case "zxcvbn":
                     ZxcvbnBuilder.Build(Required(options, "lists"), Required(options, "graphs"), Required(options, "out"));
                     return 0;
-                case "markov":
-                    MarkovBuilder.Build(
-                        options.TryGetValue("corpus", out List<string>? corpora) ? corpora : throw new ArgumentException("Missing --corpus."),
-                        Required(options, "out"),
-                        Required(options, "report"),
-                        Optional(options, "samples", 2_000_000),
-                        (ulong)Optional(options, "seed", 20261207),
-                        OptionalDouble(options, "zipf", 0.8),
-                        OptionalDouble(options, "min-context-weight", 2.0));
-                    return 0;
                 case "digests":
-                    DigestWriter.Write(Required(options, "zxcvbn"), Required(options, "markov"), Required(options, "out"));
+                    DigestWriter.Write(Required(options, "zxcvbn"), Required(options, "out"));
                     return 0;
                 default:
                     PrintUsage();
@@ -72,21 +62,10 @@ internal static class CommandLine
             ? values[0]
             : throw new ArgumentException($"Expected exactly one --{name} option.");
 
-    private static int Optional(Dictionary<string, List<string>> options, string name, int fallback) =>
-        options.TryGetValue(name, out List<string>? values) && values.Count == 1
-            ? int.Parse(values[0], System.Globalization.CultureInfo.InvariantCulture)
-            : fallback;
-
-    private static double OptionalDouble(Dictionary<string, List<string>> options, string name, double fallback) =>
-        options.TryGetValue(name, out List<string>? values) && values.Count == 1
-            ? double.Parse(values[0], System.Globalization.CultureInfo.InvariantCulture)
-            : fallback;
-
     private static void PrintUsage()
     {
         Console.Error.WriteLine("usage:");
         Console.Error.WriteLine("  zxcvbn  --lists <dictionaries.json> --graphs <adjacency-graphs.json> --out <zxcvbn.bin>");
-        Console.Error.WriteLine("  markov  --corpus <file> [--corpus <file> ...] --out <markov.bin> --report <report.md> [--samples <n>] [--seed <n>] [--zipf <exponent>] [--min-context-weight <weight>]");
-        Console.Error.WriteLine("  digests --zxcvbn <zxcvbn.bin> --markov <markov.bin> --out <EmbeddedResourceDigests.cs>");
+        Console.Error.WriteLine("  digests --zxcvbn <zxcvbn.bin> --out <EmbeddedResourceDigests.cs>");
     }
 }

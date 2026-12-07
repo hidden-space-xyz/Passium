@@ -48,19 +48,10 @@ Wikipedia, national statistics offices, the EFF diceware list, Mark Burnett's pa
 listed with its terms in the package's `NOTICE.md` and `THIRD_PARTY_LICENSES.md` and summarised in
 `THIRD-PARTY-NOTICES.md`.
 
-## Markov model corpus
-
-| File | Source | SHA-256 | License |
-| ---- | ------ | ------- | ------- |
-| `seclists/Pwdb_top-1000000.txt` | danielmiessler/SecLists @ `d5812f847177eb614638b39093a7c7a47e4fd4fe` | `e9a88f67aafe65496682dc374559ee714e978bee50314767494c3e37a18c9fc8` | MIT |
-| `seclists/xato-net-10-million-passwords-1000000.txt` | danielmiessler/SecLists @ `d5812f847177eb614638b39093a7c7a47e4fd4fe` | `424a3e03a17df0a2bc2b3ca749d81b04e79d59cb7aeec8876a5a3f308d0caf51` | MIT |
-| `seclists/LICENSE` | danielmiessler/SecLists @ `d5812f847177eb614638b39093a7c7a47e4fd4fe` | `3dbdc93d5f8829de0941744841730a09c106d0732e5ae0e98ca1d77be7ded66c` | MIT |
-
 ## Generated artifacts
 
 | Artifact | Produced by | SHA-256 |
 | -------- | ----------- | ------- |
 | `src/Passium/Data/zxcvbn.bin` | `Passium.DataBuilder zxcvbn` (388 dictionaries of the 24 language packages, 7 keyboard graphs) | `9287e40fb0b2c42ac27fdedb5031a3a1e63e226348603ef9950a7a43e0d1db99` |
-| `src/Passium/Data/markov.bin` | `Passium.DataBuilder markov` (2,000,000 samples, seed 20261207, Zipf 0.8, minimum context weight 2) | `ec6e94517e6fccee7a66a72ca4111ffe358e69c283081765e563eb3e4e00c316` |
-| `src/Passium/Internal/Data/EmbeddedResourceDigests.cs` | `Passium.DataBuilder digests` | compiled copy of the two digests above |
+| `src/Passium/Internal/Data/EmbeddedResourceDigests.cs` | `Passium.DataBuilder digests` | compiled copy of the digest above |
 | `tests/Passium.Tests/Vectors/zxcvbn-ts-4.3.0-vectors.json` | `tools/parity/generate-vectors.mjs` (4,000 generated plus curated and adversarial vectors, seed 20261207) | depends on the reference year |

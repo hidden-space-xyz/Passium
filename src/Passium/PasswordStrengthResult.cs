@@ -1,7 +1,7 @@
 namespace Passium;
 
 /// <summary>
-/// Result of <see cref="PasswordToolkit.MeasureStrength(ReadOnlySpan{char}, AnalysisMethod)"/>. The default value
+/// Result of <see cref="PasswordToolkit.MeasureStrength(ReadOnlySpan{char})"/>. The default value
 /// is <see cref="PasswordStrength.VeryWeak"/> with 0 bits, so an uninitialized result never reads as strong.
 /// </summary>
 public readonly record struct PasswordStrengthResult
@@ -16,8 +16,8 @@ public readonly record struct PasswordStrengthResult
     public PasswordStrength Strength { get; }
 
     /// <summary>
-    /// Gets the estimated entropy in bits: the base-2 logarithm of the number of guesses the selected estimator
-    /// expects an attacker to need. It is derived from the password, so do not log it.
+    /// Gets the estimated entropy in bits: the base-2 logarithm of the number of guesses zxcvbn expects an
+    /// attacker to need. It is derived from the password, so do not log it.
     /// </summary>
     public double EntropyBits { get; }
 

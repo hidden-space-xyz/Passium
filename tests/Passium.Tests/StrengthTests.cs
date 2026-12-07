@@ -1,13 +1,12 @@
 using Passium.Internal;
-using Passium.Internal.Markov;
 using Passium.Internal.Text;
 using Passium.Internal.Zxcvbn;
 
 namespace Passium.Tests;
 
 /// <summary>
-/// Unit tests for <see cref="PasswordToolkit.MeasureStrength(ReadOnlySpan{char}, AnalysisMethod)"/>: grades and
-/// entropy for each analysis method, Unicode and keyboard-layout forms, input limits and result secrecy.
+/// Unit tests for <see cref="PasswordToolkit.MeasureStrength(ReadOnlySpan{char})"/>: grades and entropy, Unicode and
+/// keyboard-layout forms, input limits and result secrecy.
 /// </summary>
 public sealed class StrengthTests
 {
@@ -25,7 +24,7 @@ public sealed class StrengthTests
     [InlineData("1qaz2wsx3edc")]
     internal void CommonPatternsAreWeak(string password)
     {
-        PasswordStrengthResult result = Measure(password, AnalysisMethod.Both);
+        PasswordStrengthResult result = Measure(password);
 
         Assert.True(result.Strength <= PasswordStrength.Weak, $"{password}: {result}");
         Assert.True(result.EntropyBits < 20, $"{password}: {result.EntropyBits}");
@@ -35,50 +34,22 @@ public sealed class StrengthTests
     [InlineData("Wq8#vL2!pZ7@kR4$xN1&")]
     [InlineData("glacier-tumbleweed-oxidize-pancreas-violin")]
     [InlineData("Gx7$Mq2!Zr9@Lk4#")]
-    internal void HighEntropyPasswordsAreVeryStrongWithEveryMethod(string password)
+    internal void HighEntropyPasswordsAreVeryStrong(string password)
     {
-        foreach (AnalysisMethod method in Enum.GetValues<AnalysisMethod>())
-        {
-            PasswordStrengthResult result = Measure(password, method);
-            Assert.Equal(PasswordStrength.VeryStrong, result.Strength);
-            Assert.True(result.EntropyBits > Math.Log2(1e10), $"{method}: {result.EntropyBits}");
-        }
-    }
+        PasswordStrengthResult result = Measure(password);
 
-    [Theory]
-    [InlineData("password")]
-    [InlineData("Tr0ub4dor&3")]
-    [InlineData("correcthorsebatterystaple")]
-    [InlineData("ichliebedich")]
-    [InlineData("zxcvbnm123")]
-    [InlineData("Gx7$Mq2!Zr9@Lk4#")]
-    internal void BothKeepsTheLowerOfTheTwoEstimates(string password)
-    {
-        PasswordStrengthResult zxcvbn = Measure(password, AnalysisMethod.Zxcvbn);
-        PasswordStrengthResult markov = Measure(password, AnalysisMethod.Markov);
-        PasswordStrengthResult both = Measure(password, AnalysisMethod.Both);
-
-        Assert.Equal(Math.Min(zxcvbn.EntropyBits, markov.EntropyBits), both.EntropyBits, 12);
-        Assert.Equal((PasswordStrength)Math.Min((int)zxcvbn.Strength, (int)markov.Strength), both.Strength);
+        Assert.Equal(PasswordStrength.VeryStrong, result.Strength);
+        Assert.True(result.EntropyBits > Math.Log2(1e10), $"{result.EntropyBits}");
     }
 
     [Fact]
-    internal void EstimatorsMatchTheUnderlyingModels()
+    internal void EstimateMatchesTheZxcvbnEngine()
     {
         const string Password = "Tr0ub4dor&3";
         ZxcvbnAnalysis zxcvbn = new ZxcvbnEngine(ZxcvbnData.Shared).Analyze(Password, ReferenceYear);
-        double markovLog2 = MarkovModel.Shared.EstimateGuessesLog2(MarkovModel.Shared.ComputeBits(Password));
 
-        Assert.Equal(Math.Log2(zxcvbn.Guesses), Measure(Password, AnalysisMethod.Zxcvbn).EntropyBits, 12);
-        Assert.Equal(zxcvbn.Score, Measure(Password, AnalysisMethod.Zxcvbn).Strength);
-        Assert.Equal(markovLog2, Measure(Password, AnalysisMethod.Markov).EntropyBits, 12);
-    }
-
-    [Fact]
-    internal void MarkovCatchesPasswordLikeStringsThatZxcvbnMisses()
-    {
-        Assert.Equal(PasswordStrength.VeryStrong, Measure("nhfycajhvth", AnalysisMethod.Zxcvbn).Strength);
-        Assert.True(Measure("nhfycajhvth", AnalysisMethod.Both).Strength < PasswordStrength.VeryStrong);
+        Assert.Equal(Math.Log2(zxcvbn.Guesses), Measure(Password).EntropyBits, 12);
+        Assert.Equal(zxcvbn.Score, Measure(Password).Strength);
     }
 
     [Theory]
@@ -94,8 +65,7 @@ public sealed class StrengthTests
     [InlineData("vývojář")]
     internal void SingleWordsOfSupportedLanguagesAreWeak(string password)
     {
-        Assert.Equal(PasswordStrength.Weak, Measure(password, AnalysisMethod.Zxcvbn).Strength);
-        Assert.True(Measure(password, AnalysisMethod.Both).Strength <= PasswordStrength.Weak);
+        Assert.Equal(PasswordStrength.Weak, Measure(password).Strength);
     }
 
     [Fact]
@@ -104,19 +74,16 @@ public sealed class StrengthTests
         string[] passwords = ["", "a", "password", "Tr0ub4dor&3", "kq7rT2mp", "Gx7$Mq2!Zr9@Lk4#", new string('x', 512)];
         foreach (string password in passwords)
         {
-            foreach (AnalysisMethod method in Enum.GetValues<AnalysisMethod>())
-            {
-                PasswordStrengthResult result = Measure(password, method);
-                Assert.Equal(ZxcvbnMath.GuessesToScore(StrengthAnalyzer.FromLog2(result.EntropyBits)), result.Strength);
-                Assert.True(result.EntropyBits >= 0);
-            }
+            PasswordStrengthResult result = Measure(password);
+            Assert.Equal(ZxcvbnMath.GuessesToScore(double.Exp2(result.EntropyBits)), result.Strength);
+            Assert.True(result.EntropyBits >= 0);
         }
     }
 
     [Fact]
     internal void EmptyPasswordsHaveNoEntropy()
     {
-        PasswordStrengthResult result = Measure(string.Empty, AnalysisMethod.Zxcvbn);
+        PasswordStrengthResult result = Measure(string.Empty);
 
         Assert.Equal(PasswordStrength.VeryWeak, result.Strength);
         Assert.Equal(0, result.EntropyBits);
@@ -125,10 +92,9 @@ public sealed class StrengthTests
     [Fact]
     internal void CyrillicAndGreekKeyboardWalksAreDetected()
     {
-        Assert.True(Measure("йцукенгшщзхъфыв", AnalysisMethod.Both).Strength <= PasswordStrength.Fair);
-        Assert.True(Measure("ςερτυθιοπ", AnalysisMethod.Both).Strength <= PasswordStrength.Weak);
-        Assert.True(Measure("пароль", AnalysisMethod.Zxcvbn).Strength <= PasswordStrength.Weak);
-        Assert.True(Measure("пароль", AnalysisMethod.Markov).Strength <= PasswordStrength.Weak);
+        Assert.True(Measure("йцукенгшщзхъфыв").Strength <= PasswordStrength.Fair);
+        Assert.True(Measure("ςερτυθιοπ").Strength <= PasswordStrength.Weak);
+        Assert.True(Measure("пароль").Strength <= PasswordStrength.Weak);
     }
 
     [Fact]
@@ -136,8 +102,7 @@ public sealed class StrengthTests
     {
         string fullWidth = string.Concat("password".Select(c => (char)(c - 'a' + 0xFF41)));
 
-        Assert.Equal(PasswordStrength.VeryWeak, Measure(fullWidth, AnalysisMethod.Both).Strength);
-        Assert.Equal(PasswordStrength.VeryWeak, Measure(fullWidth, AnalysisMethod.Zxcvbn).Strength);
+        Assert.Equal(PasswordStrength.VeryWeak, Measure(fullWidth).Strength);
     }
 
     [Theory]
@@ -149,19 +114,16 @@ public sealed class StrengthTests
     [InlineData("ｃｏｎｔｒａｓｅñａ", "contrasena")]
     internal void LatinDiacriticsDoNotHideDictionaryWords(string accented, string plain)
     {
-        foreach (AnalysisMethod method in Enum.GetValues<AnalysisMethod>())
-        {
-            Assert.True(Measure(accented, method).EntropyBits <= Measure(plain, method).EntropyBits, method.ToString());
-        }
+        Assert.True(Measure(accented).EntropyBits <= Measure(plain).EntropyBits);
     }
 
     [Fact]
     internal void CommonPasswordsWithDiacriticsAreNotOverrated()
     {
-        Assert.True(Measure("contraseña", AnalysisMethod.Both).Strength <= PasswordStrength.Weak);
-        Assert.True(Measure("contraseña2024", AnalysisMethod.Both).Strength <= PasswordStrength.Fair);
-        Assert.True(Measure("corazón", AnalysisMethod.Markov).Strength <= PasswordStrength.Weak);
-        Assert.Equal(PasswordStrength.VeryStrong, Measure("Gx7$Mq2!Zr9@Lk4#é", AnalysisMethod.Both).Strength);
+        Assert.True(Measure("contraseña").Strength <= PasswordStrength.Weak);
+        Assert.True(Measure("contraseña2024").Strength <= PasswordStrength.Fair);
+        Assert.True(Measure("corazón").Strength <= PasswordStrength.Weak);
+        Assert.Equal(PasswordStrength.VeryStrong, Measure("Gx7$Mq2!Zr9@Lk4#é").Strength);
     }
 
     [Fact]
@@ -170,20 +132,20 @@ public sealed class StrengthTests
         string composed = "Caf" + (char)0x00E9 + "-sol-2019";
         string decomposed = "Cafe" + (char)0x0301 + "-sol-2019";
 
-        Assert.Equal(Measure(composed, AnalysisMethod.Both), Measure(decomposed, AnalysisMethod.Both));
+        Assert.Equal(Measure(composed), Measure(decomposed));
     }
 
     [Fact]
     internal void RecentYearsAfter2019AreWeak()
     {
-        Assert.Equal(PasswordStrength.VeryWeak, Measure("2025", AnalysisMethod.Zxcvbn).Strength);
+        Assert.Equal(PasswordStrength.VeryWeak, Measure("2025").Strength);
     }
 
     [Fact]
     internal void ReferenceYearAffectsDateEstimates()
     {
-        double past = PasswordToolkit.MeasureStrength("1991", AnalysisMethod.Zxcvbn, 1990).EntropyBits;
-        double future = PasswordToolkit.MeasureStrength("1991", AnalysisMethod.Zxcvbn, 2090).EntropyBits;
+        double past = PasswordToolkit.MeasureStrength("1991", 1990).EntropyBits;
+        double future = PasswordToolkit.MeasureStrength("1991", 2090).EntropyBits;
 
         Assert.True(past < future);
     }
@@ -200,14 +162,12 @@ public sealed class StrengthTests
     }
 
     [Fact]
-    internal void BothEstimatorsReadTheWholePassword()
+    internal void TheWholePasswordIsMeasured()
     {
         string password = string.Concat(Enumerable.Repeat("Zq9!vR2#", PasswordToolkit.MaxLength / 8));
         string prefix = password[..128];
 
-        Assert.True(Measure(password, AnalysisMethod.Zxcvbn).EntropyBits > Measure(prefix, AnalysisMethod.Zxcvbn).EntropyBits);
-        Assert.True(Measure(password, AnalysisMethod.Markov).EntropyBits > Measure(prefix, AnalysisMethod.Markov).EntropyBits);
-        Assert.True(Measure(password, AnalysisMethod.Both).EntropyBits > Measure(prefix, AnalysisMethod.Both).EntropyBits);
+        Assert.True(Measure(password).EntropyBits > Measure(prefix).EntropyBits);
     }
 
     [Fact]
@@ -215,11 +175,7 @@ public sealed class StrengthTests
     {
         string ligatures = new((char)0xFDFA, PasswordToolkit.MaxLength);
 
-        foreach (AnalysisMethod method in Enum.GetValues<AnalysisMethod>())
-        {
-            PasswordStrengthResult result = Measure(ligatures, method);
-            Assert.True(result.EntropyBits > 0, method.ToString());
-        }
+        Assert.True(Measure(ligatures).EntropyBits > 0);
     }
 
     [Fact]
@@ -254,12 +210,6 @@ public sealed class StrengthTests
     }
 
     [Fact]
-    internal void UndefinedMethodsAreRejected()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() => PasswordToolkit.MeasureStrength("password", (AnalysisMethod)3));
-    }
-
-    [Fact]
     internal void ResultsNeverRenderThePasswordOrTheEntropy()
     {
         PasswordStrengthResult result = PasswordToolkit.MeasureStrength("MySecretValue#2024");
@@ -275,7 +225,6 @@ public sealed class StrengthTests
 
         Assert.Equal(PasswordStrength.VeryWeak, result.Strength);
         Assert.Equal(0, result.EntropyBits);
-        Assert.Equal(AnalysisMethod.Both, default);
         Assert.Equal(BreachStatus.Unavailable, default);
     }
 
@@ -295,14 +244,14 @@ public sealed class StrengthTests
     internal void MeasurementIsThreadSafeAndDeterministic()
     {
         string[] passwords = [.. Enumerable.Range(0, 200).Select(k => $"Summer{k % 37}!{k * 7919 % 1000}qwerty{k}")];
-        PasswordStrengthResult[] sequential = [.. passwords.Select(p => Measure(p, AnalysisMethod.Both))];
+        PasswordStrengthResult[] sequential = [.. passwords.Select(Measure)];
         var parallel = new PasswordStrengthResult[passwords.Length];
 
-        Parallel.For(0, passwords.Length, k => parallel[k] = Measure(passwords[k], AnalysisMethod.Both));
+        Parallel.For(0, passwords.Length, k => parallel[k] = Measure(passwords[k]));
 
         Assert.Equal(sequential, parallel);
     }
 
-    private static PasswordStrengthResult Measure(string password, AnalysisMethod method) =>
-        PasswordToolkit.MeasureStrength(password, method, ReferenceYear);
+    private static PasswordStrengthResult Measure(string password) =>
+        PasswordToolkit.MeasureStrength(password, ReferenceYear);
 }

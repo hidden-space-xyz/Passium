@@ -6,14 +6,12 @@ namespace Passium.DataBuilder;
 
 internal static class DigestWriter
 {
-    public static void Write(string zxcvbnPath, string markovPath, string outPath)
+    public static void Write(string zxcvbnPath, string outPath)
     {
         var builder = new StringBuilder();
         builder.Append("namespace Passium.Internal.Data;\n\n");
         builder.Append("internal static class EmbeddedResourceDigests\n{\n");
         AppendDigest(builder, "Zxcvbn", zxcvbnPath);
-        builder.Append('\n');
-        AppendDigest(builder, "Markov", markovPath);
         builder.Append("}\n");
         File.WriteAllText(outPath, builder.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
         Console.WriteLine($"digests -> {outPath}");
