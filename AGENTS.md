@@ -31,4 +31,4 @@ Use Conventional Commits: `feat:`, `fix:`, `perf:`, `refactor:`, `chore:`, `ci:`
 
 ## Security & Configuration
 
-Never commit real user passwords, downloaded corpora, or secrets. Ask before adding any NuGet package, and never add one to the library. Update shared package versions only in `Directory.Packages.props`. Data sources stay pinned to immutable versions and verified by SHA-256: when the embedded data changes, regenerate it with `tools/build-data.ps1` and update `data/SOURCES.md`, `docs/markov-model-report.md` and `THIRD-PARTY-NOTICES.md` in the same change.
+Never commit real user passwords, downloaded corpora, or secrets. Ask before adding any NuGet package, and never add one to the library. Update shared package versions only in `Directory.Packages.props`. Data sources stay pinned to immutable versions and verified by SHA-256: when the embedded data changes, regenerate it with `tools/build-data.ps1` and update `data/SOURCES.md`, `docs/markov-model-report.md`, the figures in `docs/how-it-works.md` and `THIRD-PARTY-NOTICES.md` in the same change.
