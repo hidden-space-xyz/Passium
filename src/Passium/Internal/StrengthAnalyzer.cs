@@ -18,10 +18,18 @@ internal static class StrengthAnalyzer
         using SensitiveBuffer<char> canonical = PasswordText.Normalize(wellFormed, NormalizationForm.FormC);
         GuessEstimate weakest = Estimate(canonical.Span, method, referenceYear);
 
-        if (!canonical.Span.IsNormalized(NormalizationForm.FormKC))
+        using SensitiveBuffer<char>? compatibility = canonical.Span.IsNormalized(NormalizationForm.FormKC)
+            ? null
+            : PasswordText.Normalize(canonical.Span, NormalizationForm.FormKC);
+        if (compatibility is not null)
         {
-            using SensitiveBuffer<char> compatibility = PasswordText.Normalize(canonical.Span, NormalizationForm.FormKC);
             weakest = Weaker(weakest, Estimate(compatibility.Span, method, referenceYear));
+        }
+
+        using SensitiveBuffer<char>? folded = LatinFolding.Fold(compatibility is null ? canonical.Span : compatibility.Span);
+        if (folded is not null)
+        {
+            weakest = Weaker(weakest, Estimate(folded.Span, method, referenceYear));
         }
 
         if (KeyboardLayouts.ContainsMappableCharacters(canonical.Span))

@@ -38,7 +38,7 @@ with three methods built for critical .NET 10 systems.**
 - **🧮 zxcvbn 4.4.2 Port** — Clean-room C# port with bit-for-bit parity against the reference implementation (62,187 test vectors)
 - **🔗 Markov Model** — Order-5 character model with interpolated Witten-Bell smoothing and guess numbers calibrated by Monte Carlo sampling, the approach Microsoft Edge adopted in Edge 147
 - **📉 Most Pessimistic Signal Wins** — `AnalysisMethod.Both` keeps the lower of both estimates
-- **🌐 Unicode Aware** — NFC normalization, an NFKC check against full-width look-alikes and QWERTY transliteration of Cyrillic and Greek keyboard walks
+- **🌐 Unicode Aware** — NFC normalization, an NFKC check against full-width look-alikes, Latin diacritic folding (`contraseña` is also measured as `contrasena`) and QWERTY transliteration of Cyrillic and Greek keyboard walks
 - **🚫 Fail Closed** — Any Have I Been Pwned failure is `Unavailable`, never `NotBreached`, and default results read as the weakest outcome
 - **🧹 Zeroed Memory** — Internal copies and generated passwords live in pinned buffers that are wiped after use
 - **🛡️ Verified Embedded Data** — Dictionaries and the Markov model are checked against SHA-256 digests compiled into the assembly
@@ -127,7 +127,7 @@ Every asset carries a signed build provenance attestation:
 | **Memory hygiene**          | Internal copies of the password (normalized forms, UTF-8 bytes, SHA-1 digests, random bytes) live in pinned arrays zeroed with `CryptographicOperations.ZeroMemory`        |
 | **Generated passwords**     | `RandomNumberGenerator` (the operating system CSPRNG), rejection sampling without modulo bias, delivered in a `SecurePassword` that is zeroed on `Dispose` or finalization |
 | **Embedded data integrity** | Dictionaries and the Markov model are checked in constant time against SHA-256 digests compiled into the assembly; a mismatch throws `InvalidDataException`                |
-| **Bounded work**            | Inputs above 512 UTF-16 code units are rejected, forms that NFKC expands are cut at 512, and no regular expressions run on untrusted input                                 |
+| **Bounded work**            | Inputs above 512 UTF-16 code units are rejected, forms that NFKC or diacritic folding expand are cut at 512, and no regular expressions run on untrusted input             |
 | **Fail closed**             | Any breach check failure is `BreachStatus.Unavailable`, which is also the default value; a default `PasswordStrengthResult` is `VeryWeak` with 0 bits                      |
 | **Breach check transport**  | Padded k-anonymity requests over HTTPS with TLS 1.2/1.3 and revocation checks, without redirects, cookies or trace headers, limited to 1 MiB and 5 seconds                 |
 
@@ -254,6 +254,7 @@ grouped `bump:` pull request against `develop` every Saturday.
 - J. Ma, W. Yang, M. Luo, N. Li, *A Study of Probabilistic Password Models*, IEEE S&P 2014.
 - M. Dell'Amico, M. Filippone, *Monte Carlo Strength Evaluation: Fast and Reliable Password Checking*, ACM CCS 2015.
 - I. H. Witten, T. C. Bell, *The Zero-Frequency Problem*, IEEE Transactions on Information Theory, 1991.
+- Unicode CLDR 49, *Latin-ASCII transform*. <https://github.com/unicode-org/cldr/blob/release-49/common/transforms/Latin-ASCII.xml>
 - D. Wang et al., *Zipf's Law in Passwords*, IEEE TIFS 2017.
 - Have I Been Pwned API v3, Pwned Passwords. <https://haveibeenpwned.com/API/v3#PwnedPasswords>
 

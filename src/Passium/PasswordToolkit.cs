@@ -25,8 +25,9 @@ public static class PasswordToolkit
     public const int MinGeneratedLength = 8;
 
     /// <summary>
-    /// Measures the strength of a password offline. The password is normalized to NFC, and its NFKC form and the
-    /// QWERTY transliteration of Cyrillic and Greek letters are measured too, keeping the weakest result.
+    /// Measures the strength of a password offline. The password is normalized to NFC, and its NFKC form, that form
+    /// without Latin diacritics and the QWERTY transliteration of Cyrillic and Greek letters are measured too, keeping
+    /// the weakest result.
     /// </summary>
     /// <param name="password">The password, at most <see cref="MaxLength"/> characters.</param>
     /// <param name="method">The estimator to use. <see cref="AnalysisMethod.Both"/> keeps the lower estimate.</param>

@@ -123,6 +123,30 @@ public sealed class StrengthTests
         Assert.Equal(PasswordStrength.VeryWeak, Measure(fullWidth, AnalysisMethod.Zxcvbn).Strength);
     }
 
+    [Theory]
+    [InlineData("contraseña", "contrasena")]
+    [InlineData("corazón", "corazon")]
+    [InlineData("josé1985", "jose1985")]
+    [InlineData("mamá1234", "mama1234")]
+    [InlineData("Straße", "Strasse")]
+    [InlineData("ｃｏｎｔｒａｓｅñａ", "contrasena")]
+    internal void LatinDiacriticsDoNotHideDictionaryWords(string accented, string plain)
+    {
+        foreach (AnalysisMethod method in Enum.GetValues<AnalysisMethod>())
+        {
+            Assert.True(Measure(accented, method).EntropyBits <= Measure(plain, method).EntropyBits, method.ToString());
+        }
+    }
+
+    [Fact]
+    internal void CommonPasswordsWithDiacriticsAreNotOverrated()
+    {
+        Assert.True(Measure("contraseña", AnalysisMethod.Both).Strength <= PasswordStrength.Weak);
+        Assert.True(Measure("contraseña2024", AnalysisMethod.Both).Strength <= PasswordStrength.Fair);
+        Assert.True(Measure("corazón", AnalysisMethod.Markov).Strength <= PasswordStrength.Weak);
+        Assert.Equal(PasswordStrength.VeryStrong, Measure("Gx7$Mq2!Zr9@Lk4#é", AnalysisMethod.Both).Strength);
+    }
+
     [Fact]
     internal void CanonicallyEquivalentPasswordsAreMeasuredIdentically()
     {

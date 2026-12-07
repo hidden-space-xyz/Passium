@@ -15,8 +15,8 @@ points, and the limit bounds CPU and memory per call.
 
 ## How the strength is computed
 
-1. The password is checked for well-formed UTF-16 and the length limit, then normalized to **NFC** (NIST SP 800-63B-4 section 3.1.1.2). Alternative forms are measured as well and the weakest result wins: the **NFKC** form (defeats full-width and other look-alike characters) and the **QWERTY transliteration** of Cyrillic and Greek letters (detects keyboard walks and common passwords typed with a Russian, Ukrainian or Greek layout, such as `пароль` = `gfhjkm`).
-2. **zxcvbn** finds the minimum-guess decomposition of the whole password into patterns and estimates the number of guesses. Its search grows roughly with the square of the length, so 512 adversarial characters take milliseconds rather than microseconds (see [Performance](#performance)). A form that NFKC expands beyond 512 code units (a single ligature such as `U+FDFA` becomes 18 characters) is analysed on its first 512 code units; the other forms are always measured whole.
+1. The password is checked for well-formed UTF-16 and the length limit, then normalized to **NFC** (NIST SP 800-63B-4 section 3.1.1.2). Alternative forms are measured as well and the weakest result wins: the **NFKC** form (defeats full-width and other look-alike characters), the NFKC form **without Latin diacritics** (the Unicode CLDR `Latin-ASCII` rule: nonspacing marks after Latin letters and digits are removed and letters such as `ß`, `æ`, `ø` or `ł` become `ss`, `ae`, `o` or `l`, so `contraseña` is also measured as `contrasena`) and the **QWERTY transliteration** of Cyrillic and Greek letters (detects keyboard walks and common passwords typed with a Russian, Ukrainian or Greek layout, such as `пароль` = `gfhjkm`).
+2. **zxcvbn** finds the minimum-guess decomposition of the whole password into patterns and estimates the number of guesses. Its search grows roughly with the square of the length, so 512 adversarial characters take milliseconds rather than microseconds (see [Performance](#performance)). A form that NFKC or diacritic folding expands beyond 512 code units (a single ligature such as `U+FDFA` becomes 18 characters) is analysed on its first 512 code units; the other forms are always measured whole.
 3. The **Markov model** computes the probability of the whole password character by character (`-log2 P` bits) and converts it into a guess number with the Monte Carlo estimator of Dell'Amico and Filippone: the rank a password would have if an attacker enumerated the model's output in decreasing probability. The conversion is monotonic and never exceeds `1/P`.
 4. `AnalysisMethod.Both` (the default) keeps the **minimum** of both estimates; `Zxcvbn` and `Markov` use one estimator only.
 5. The grade uses the zxcvbn thresholds: `< 10^3` VeryWeak, `< 10^6` Weak, `< 10^8` Fair, `< 10^10` Strong, otherwise VeryStrong. `EntropyBits` is `log2` of the same guess estimate, so the two always agree.
@@ -47,7 +47,7 @@ Microsoft has described its Edge estimator only at a conceptual level and has no
 
 The full build report, with corpus hashes and score distributions, is in [markov-model-report.md](markov-model-report.md). On held-out leaked passwords the Markov estimate lowers the zxcvbn score for about 1.4 % of them. Its value is on password-like strings that the zxcvbn dictionaries do not contain: for example `ichliebedich` drops from VeryStrong (10^12 guesses according to zxcvbn) to Strong (10^9.5), the direction the Edge team reports for this example.
 
-The built-in dictionaries are English-centric. Scripts other than Latin, Cyrillic and Greek (for example CJK, Arabic or Hebrew) are only modelled as generic non-ASCII characters (5 bits each plus the transition cost), so their estimates are less reliable.
+The built-in dictionaries are English-centric: accented words match them through their unaccented spelling (`corazón` as `corazon`), but words of other languages that they do not contain are caught only when the Markov model finds them password-like. Scripts other than Latin, Cyrillic and Greek (for example CJK, Arabic or Hebrew) are only modelled as generic non-ASCII characters (5 bits each plus the transition cost), so their estimates are less reliable.
 
 ## The breach check
 
@@ -86,7 +86,7 @@ as a span instead of a `string` that cannot be erased.
 | No composition rules                                                    | NIST 800-63B-4 3.1.1.2, ASVS 6.2.5         | Strength is estimated from guesses, never from character classes                                                |
 | Compare against common, expected or compromised passwords               | NIST 800-63B-4 3.1.1.2, ASVS 6.2.4, 6.2.12 | 93,855 built-in words (30,000 common passwords), the Markov model and the Have I Been Pwned breach check        |
 | Generate non-guessable values with a CSPRNG                             | ASVS 5.0 (Cryptography, Random Values)     | `Generate` uses `RandomNumberGenerator` with unbiased rejection sampling                                        |
-| Verify the entire password, no truncation                               | NIST 800-63B-4 3.1.1.2, ASVS 6.2.8         | Both estimators and the breach check use the whole password; only NFKC forms longer than 512 code units are cut |
+| Verify the entire password, no truncation                               | NIST 800-63B-4 3.1.1.2, ASVS 6.2.8         | Both estimators and the breach check use the whole password; only forms expanded past 512 code units are cut    |
 
 Minimum length rules, rate limiting, salted hashing with a memory-hard function, MFA and secure transport of the
 password remain the responsibility of the application.
@@ -107,8 +107,9 @@ hardware:
 | 512 l33t symbols (adversarial)              |  7.2 ms |   7.1 ms |    31 µs |             1.5 MB |
 | 512 dense dictionary words (worst case)     | 15.4 ms |  14.9 ms |    35 µs |             1.6 MB |
 
-zxcvbn's cost grows roughly with the square of the length, so long adversarial inputs dominate. A password whose NFKC
-form or keyboard transliteration differs is measured once per form, up to three times in total.
+zxcvbn's cost grows roughly with the square of the length, so long adversarial inputs dominate. A password whose
+NFKC form, form without diacritics or keyboard transliteration differs is measured once per form, up to four times in
+total.
 
 `Generate` takes 0.6 µs for 16 characters and 3.6 µs for 512 over `CharacterSets.All`, allocating only the
 `SecurePassword` and its pinned buffers.
