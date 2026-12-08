@@ -63,7 +63,7 @@ public static class PasswordToolkit
     /// <param name="cancellationToken">A token to cancel the check.</param>
     /// <returns>
     /// <see cref="BreachStatus.Breached"/>, <see cref="BreachStatus.NotBreached"/> or, when the service did not answer
-    /// correctly within 5 seconds, <see cref="BreachStatus.Unavailable"/>.
+    /// correctly within 5 seconds per lookup, <see cref="BreachStatus.Unavailable"/>.
     /// </returns>
     /// <exception cref="ArgumentException">The password is longer than <see cref="MaxLength"/> or is not well-formed UTF-16.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>

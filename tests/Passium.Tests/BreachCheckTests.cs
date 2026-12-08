@@ -169,7 +169,8 @@ public sealed class BreachCheckTests
         });
         var client = new PwnedPasswordsClient(new HttpClient(handler), PwnedPasswordsClient.DefaultTimeout);
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.CheckAsync("password", cts.Token));
+        OperationCanceledException exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.CheckAsync("password", cts.Token));
+        Assert.Equal(cts.Token, exception.CancellationToken);
     }
 
     [Fact]

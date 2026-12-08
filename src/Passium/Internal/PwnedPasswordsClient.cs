@@ -259,9 +259,9 @@ internal sealed class PwnedPasswordsClient
                 return await ReadAndMatchAsync(stream, hex[PrefixLength..], timeout.Token).ConfigureAwait(false);
             }
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested)
         {
-            throw;
+            throw new OperationCanceledException(exception.Message, exception, cancellationToken);
         }
         catch (Exception exception) when (exception is OperationCanceledException or HttpRequestException or InvalidDataException or IOException)
         {

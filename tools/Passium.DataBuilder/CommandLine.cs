@@ -10,9 +10,9 @@ internal static class CommandLine
             return 2;
         }
 
-        Dictionary<string, List<string>> options = ParseOptions(args.AsSpan(1));
         try
         {
+            Dictionary<string, List<string>> options = ParseOptions(args.AsSpan(1));
             switch (args[0])
             {
                 case "zxcvbn":

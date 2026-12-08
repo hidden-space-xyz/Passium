@@ -63,6 +63,6 @@ public sealed class SecurePassword : IDisposable
     private void Dispose(bool disposing)
     {
         _disposed = true;
-        _buffer.Dispose();
+        _buffer?.Dispose();
     }
 }
