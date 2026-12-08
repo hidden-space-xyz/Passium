@@ -232,10 +232,9 @@ guide where this project goes next.
 3. Implement your changes, with XML documentation and tests.
 4. Open a pull request against `develop`; `master` only receives release merges.
 
-Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/). The release workflow
-derives the next version from every commit since the latest stable tag: a breaking `!` bumps the major
-version, `feat:` bumps minor, and `fix:` or `perf:` bumps patch. Other commit types do not publish a release
-by themselves.
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/). Every merge or commit
+that reaches `master` publishes a release, whose version derives from every commit since the latest stable
+tag: a breaking `!` bumps the major version, `feat:` bumps minor, and any other commit bumps patch.
 
 The complete gate runs when changes land on `master`, immediately before any release. Run its local
 equivalents before opening a pull request:
@@ -255,7 +254,7 @@ source (NIST, OWASP, peer-reviewed work or official API documentation).
 
 ### For maintainers
 
-Landing a releasable Conventional Commit on `master` runs build, tests, the 95% library coverage gate and
+Every merge or commit that reaches `master` runs build, tests, the 95% library coverage gate and
 formatting before packing the NuGet package and its symbols with signed build provenance, publishing the package to
 GitHub Packages and attaching both files to a GitHub Release. The workflow calculates
 the tag from the latest stable tag and stamps that exact version into the package, so no source version needs to

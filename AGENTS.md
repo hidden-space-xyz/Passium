@@ -27,7 +27,7 @@ Use xUnit v3. Name test classes `TypeNameTests` or after the area they cover, do
 
 ## Commit & Pull Request Guidelines
 
-Use Conventional Commits: `feat:`, `fix:`, `perf:`, `refactor:`, `chore:`, `ci:`, or `bump:` for dependency updates, the prefix Dependabot uses for its weekly grouped pull request against `develop`. Mark breaking changes with `!` in the subject; the release workflow reads only commit subjects, so a `BREAKING CHANGE:` footer alone does not bump the major version. Only breaking, `feat:`, `fix:`, and `perf:` commits publish a release. Branch from `develop` and open pull requests against `develop`; `master` is reserved for releases. PRs should explain intent and risk, link relevant issues, and list verification commands. Run build, tests, and the whitespace check before requesting review.
+Use Conventional Commits: `feat:`, `fix:`, `perf:`, `refactor:`, `chore:`, `ci:`, or `bump:` for dependency updates, the prefix Dependabot uses for its weekly grouped pull request against `develop`. Mark breaking changes with `!` in the subject; the release workflow reads only commit subjects, so a `BREAKING CHANGE:` footer alone does not bump the major version. Every merge or commit that reaches `master` publishes a release: breaking commits bump major, `feat:` minor, and any other commit patch. Branch from `develop` and open pull requests against `develop`; `master` is reserved for releases. PRs should explain intent and risk, link relevant issues, and list verification commands. Run build, tests, and the whitespace check before requesting review.
 
 ## Security & Configuration
 
