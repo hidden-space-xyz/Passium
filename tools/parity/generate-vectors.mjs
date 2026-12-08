@@ -1,13 +1,15 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { writeFileSync } from 'node:fs';
+import { existingPath, outputFile } from './repository-paths.mjs';
 import { loadZxcvbnTs, MAX_LENGTH, MAX_USER_INPUTS } from './zxcvbn-ts.mjs';
 
-const [, , modulesDir, outFile, countArg, seedArg] = process.argv;
-if (!modulesDir || !outFile) {
+const [, , modulesArg, outArg, countArg, seedArg] = process.argv;
+if (!modulesArg || !outArg) {
   console.error('usage: node generate-vectors.mjs <zxcvbn-ts-node-modules-dir> <out-file> [generated-count] [seed]');
   process.exit(2);
 }
 
+const modulesDir = existingPath(modulesArg, 'zxcvbn-ts-node-modules-dir');
+const outFile = outputFile(outArg, 'out-file');
 const { core, dictionary, graphs, versions } = loadZxcvbnTs(modulesDir);
 const referenceYear = new Date().getFullYear();
 const zxcvbn = new core.ZxcvbnFactory({ dictionary, graphs, maxLength: MAX_LENGTH });
@@ -365,7 +367,6 @@ for (let k = 0; k < generatedCount; k++) {
   addVector(password, chance(0.3) ? userInputsFor(password) : []);
 }
 
-mkdirSync(dirname(resolve(outFile)), { recursive: true });
 writeFileSync(outFile, JSON.stringify({
   versions,
   referenceYear,

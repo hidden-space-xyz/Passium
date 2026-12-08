@@ -10,7 +10,7 @@
 - `dotnet build Passium.slnx` compiles every project; analyzers, code style, nullable checks, and warnings-as-errors are enabled.
 - `dotnet test Passium.slnx` runs the complete xUnit v3 suite, including the zxcvbn parity vectors.
 - `dotnet test --project tests/Passium.Tests/Passium.Tests.csproj --filter-class Passium.Tests.StrengthTests` runs one test class.
-- Set `PASSIUM_PARITY_VECTORS` to a larger vector file (`node tools/parity/generate-vectors.mjs data/sources/zxcvbn-ts/node_modules <out> <count> <seed>` after `pwsh tools/fetch-sources.ps1`) to run an extended parity check.
+- Set `PASSIUM_PARITY_VECTORS` to a larger vector file (`node tools/parity/generate-vectors.mjs data/sources/zxcvbn-ts/node_modules <out> <count> <seed>` after `pwsh tools/fetch-sources.ps1`) to run an extended parity check. The parity scripts only read and write inside the repository, so put `<out>` under `artifacts/`.
 - `dotnet run -c Release --project benchmarks/Passium.Benchmarks` runs the benchmarks.
 - `pwsh tools/build-data.ps1` downloads and verifies the pinned sources and regenerates the embedded resource, its digest and the parity vectors; it needs PowerShell 7 and Node.js.
 - `dotnet format whitespace Passium.slnx --verify-no-changes` verifies formatting before review.
