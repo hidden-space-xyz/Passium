@@ -34,8 +34,7 @@ Deliberate differences from a default zxcvbn-ts setup:
 
 - The reference year for dates and years is the current UTC year at each call instead of the local year when the module loads.
 - The optional Levenshtein matching of zxcvbn-ts (off by default) is not ported.
-- At most 16 user inputs of at most 256 characters each are accepted, and only as strings; zxcvbn-ts sets no limit and also
-  converts numbers and booleans.
+- At most 16 user inputs of at most 256 characters each are accepted, and only as strings; zxcvbn-ts sets no limit and also converts numbers and booleans.
 - Lowercasing maps each code point with the invariant simple case mapping, `U+0130` to `i` and a capital sigma that ends a word to `ς`, as zxcvbn-ts does; characters added in recent Unicode versions follow the platform's casing tables and character categories.
 - Malformed UTF-16 is rejected by the public API, so the vectors only contain well-formed passwords.
 - A `NaN` guess estimate yields `VeryWeak` instead of `VeryStrong`.

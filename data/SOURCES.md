@@ -44,9 +44,9 @@ and `fastest-levenshtein` is a dependency of `@zxcvbn-ts/core`. Neither is embed
 | `npm/fastest-levenshtein-1.0.16.tgz` | `fastest-levenshtein@1.0.16` (npm integrity `sha512-eRnCtTTtGZFpQCwhJiUOuxPQWRXVKYDn0b2PeHfXL6/Zi53SLAzAHfVhVWK2AryC/WH05kGfxhFIPvTF0SXQzg==`) | `650310ac51ee96ae0f900751d47b2846f038b80fd3380f35533605f3704c5b5f` | MIT |
 
 The language packages derive their word lists from third-party sources (OpenSubtitles 2024 frequency lists via OPUS,
-Wikipedia, national statistics offices, the EFF diceware list, Mark Burnett's password corpus and others), each
-listed with its terms in the package's `NOTICE.md` and `THIRD_PARTY_LICENSES.md` and summarised in
-`THIRD-PARTY-NOTICES.md`.
+Wikipedia, national statistics offices, the EFF diceware list, Mark Burnett's password corpus and others), listed
+with their terms in each package's `NOTICE.md` and `THIRD_PARTY_LICENSES.md` (the Arabic, Persian and Korean
+packages ship neither) and summarised in `THIRD-PARTY-NOTICES.md`.
 
 ## Generated artifacts
 

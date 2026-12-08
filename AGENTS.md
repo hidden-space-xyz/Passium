@@ -9,6 +9,8 @@
 - `dotnet restore Passium.slnx` restores centrally versioned NuGet packages.
 - `dotnet build Passium.slnx` compiles every project; analyzers, code style, nullable checks, and warnings-as-errors are enabled.
 - `dotnet test Passium.slnx` runs the complete xUnit v3 suite, including the zxcvbn parity vectors.
+- `dotnet test --project tests/Passium.Tests/Passium.Tests.csproj --filter-class Passium.Tests.StrengthTests` runs one test class.
+- Set `PASSIUM_PARITY_VECTORS` to a larger vector file (`node tools/parity/generate-vectors.mjs data/sources/zxcvbn-ts/node_modules <out> <count> <seed>` after `pwsh tools/fetch-sources.ps1`) to run an extended parity check.
 - `dotnet run -c Release --project benchmarks/Passium.Benchmarks` runs the benchmarks.
 - `pwsh tools/build-data.ps1` downloads and verifies the pinned sources and regenerates the embedded resource, its digest and the parity vectors; it needs PowerShell 7 and Node.js.
 - `dotnet format whitespace Passium.slnx --verify-no-changes` verifies formatting before review.
@@ -23,7 +25,7 @@ The library must stay dependency-free, trimmable and AOT-compatible. Never put p
 
 ## Testing Guidelines
 
-Use xUnit v3. Name test classes `TypeNameTests` or after the area they cover, document each class with an XML summary, make test methods `internal`, and name them after observable behavior. Tests must be deterministic, locale-independent, never touch the network (the breach client is tested through a fake `HttpMessageHandler`), and own and clean up temporary files. CI requires at least 95% line, branch, and method coverage of the `Passium` assembly, enforced by `scripts/check-coverage.cs` (see `tests/Passium.Tests/CodeCoverage.config` and the local gate in `README.md`); cover new behavior, failure paths, and security-sensitive edge cases. Any change to the zxcvbn port must keep every zxcvbn-ts parity vector passing; regenerate the vectors only with `tools/parity/generate-vectors.mjs` and review the diff.
+Use xUnit v3. Name test classes `TypeNameTests` or after the area they cover, document each class with an XML summary, make test methods `internal`, and name them after observable behavior. Tests must be deterministic, locale-independent, never touch the network (the breach client is tested through a fake `HttpMessageHandler`), and own and clean up temporary files. CI requires at least 95% line, branch, and method coverage of the `Passium` assembly, enforced by `scripts/check-coverage.cs` (see `tests/Passium.Tests/CodeCoverage.config` and the local gate in `README.md`); cover new behavior, failure paths, and security-sensitive edge cases. Measure through the internal `referenceYear` overloads of `PasswordToolkit.MeasureStrength`, never the clock. Any change to the zxcvbn port must keep every zxcvbn-ts parity vector passing; regenerate the vectors only with `tools/parity/generate-vectors.mjs` and review the diff. The vectors record the year they were generated, so regenerating them in another year changes them even when the sources do not.
 
 ## Commit & Pull Request Guidelines
 
@@ -31,4 +33,4 @@ Use Conventional Commits: `feat:`, `fix:`, `perf:`, `refactor:`, `chore:`, `ci:`
 
 ## Security & Configuration
 
-Never commit real user passwords, downloaded corpora, or secrets. Ask before adding any NuGet package, and never add one to the library. Update shared package versions only in `Directory.Packages.props`. Data sources stay pinned to immutable versions and verified by SHA-256: when the embedded data changes, regenerate it with `tools/build-data.ps1` and update `data/SOURCES.md`, the figures in `docs/how-it-works.md` and `THIRD-PARTY-NOTICES.md` in the same change.
+Never commit real user passwords, downloaded corpora, or secrets. Ask before adding any NuGet package, and never add one to the library. Update shared package versions only in `Directory.Packages.props`. Data sources stay pinned to immutable versions and verified by SHA-256: when the embedded data changes, regenerate it with `tools/build-data.ps1` and update `data/SOURCES.md`, the figures in `docs/how-it-works.md` and `README.md`, and `THIRD-PARTY-NOTICES.md` in the same change.
