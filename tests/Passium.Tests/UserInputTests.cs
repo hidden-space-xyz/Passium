@@ -89,7 +89,7 @@ public sealed class UserInputTests
     [Fact]
     internal void UserInputIndexIsZeroedWhenDisposed()
     {
-        UserInputIndex index = UserInputIndex.Create("Zorbaxian", [9]);
+        using UserInputIndex index = UserInputIndex.Create("Zorbaxian", [9]);
         Assert.Equal("zorbaxian", index.Words.GetWord(0));
 
         index.Dispose();

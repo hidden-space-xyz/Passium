@@ -163,7 +163,7 @@ internal static class ZxcvbnDataFormat
             ValidateEncoding(bytes.AsSpan(start, shared + suffixLength));
             wordStart[w] = start;
             hitStart[w] = hitRank.Count;
-            ReadHits(ref reader, dictionaryCount, ref hitDictionary, ref hitRank);
+            ReadHits(ref reader, dictionaryCount, hitDictionary, hitRank);
             previousStart = start;
             previousLength = shared + suffixLength;
         }
@@ -173,7 +173,7 @@ internal static class ZxcvbnDataFormat
         return new WordIndex(bytes.ToArray(), wordStart, hitStart, hitDictionary.ToArray(), hitRank.ToArray());
     }
 
-    private static void ReadHits(ref SpanReader reader, int dictionaryCount, ref GrowableArray<ushort> hitDictionary, ref GrowableArray<int> hitRank)
+    private static void ReadHits(ref SpanReader reader, int dictionaryCount, GrowableArray<ushort> hitDictionary, GrowableArray<int> hitRank)
     {
         int hitCount = reader.ReadUInt16();
         if (hitCount == 0)
@@ -273,19 +273,18 @@ internal static class ZxcvbnDataFormat
         return new string(chars);
     }
 
-    private struct GrowableArray<T>
+    private sealed class GrowableArray<T>
     {
         private T[] _items;
 
         public GrowableArray(int capacity)
         {
             _items = new T[Math.Max(capacity, 4)];
-            Count = 0;
         }
 
         public int Count { get; private set; }
 
-        public readonly T this[int index] => _items[index];
+        public T this[int index] => _items[index];
 
         public void Add(T item)
         {
@@ -300,9 +299,9 @@ internal static class ZxcvbnDataFormat
             Count += items.Length;
         }
 
-        public readonly ReadOnlySpan<T> AsSpan(int start, int length) => _items.AsSpan(start, length);
+        public ReadOnlySpan<T> AsSpan(int start, int length) => _items.AsSpan(start, length);
 
-        public readonly T[] ToArray() => _items.AsSpan(0, Count).ToArray();
+        public T[] ToArray() => _items.AsSpan(0, Count).ToArray();
 
         private void Reserve(int extra)
         {

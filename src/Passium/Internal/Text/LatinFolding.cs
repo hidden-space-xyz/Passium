@@ -55,8 +55,10 @@ internal static class LatinFolding
             return folded;
         }
 
-        folded.Dispose();
-        return null;
+        using (folded)
+        {
+            return null;
+        }
     }
 
     private static int StripMarksAndReplace(ReadOnlySpan<char> decomposed, Span<char> destination)

@@ -379,10 +379,7 @@ internal sealed partial class ZxcvbnEngine
                 var stillStopped = new List<int>();
                 foreach (int start in stopped)
                 {
-                    if (WalkStart(start, _largestShare))
-                    {
-                        stillStopped.Add(start);
-                    }
+                    WalkStart(start, _largestShare, stillStopped);
                 }
 
                 stopped = stillStopped;
@@ -398,8 +395,9 @@ internal sealed partial class ZxcvbnEngine
             {
                 foreach (L33tEntry entry in lowerEntries)
                 {
-                    if (lower[position..].StartsWith(entry.Substitution, StringComparison.Ordinal)
-                        || password[position..].StartsWith(entry.Substitution, StringComparison.Ordinal))
+                    string substitution = entry.Substitution;
+                    if (lower[position..].StartsWith(substitution, StringComparison.Ordinal)
+                        || password[position..].StartsWith(substitution, StringComparison.Ordinal))
                     {
                         matching.Add(entry);
                     }
@@ -410,7 +408,8 @@ internal sealed partial class ZxcvbnEngine
             {
                 foreach (L33tEntry entry in entries)
                 {
-                    if (password[position..].StartsWith(entry.Substitution, StringComparison.Ordinal))
+                    string substitution = entry.Substitution;
+                    if (password[position..].StartsWith(substitution, StringComparison.Ordinal))
                     {
                         matching.Add(entry);
                     }
@@ -429,16 +428,13 @@ internal sealed partial class ZxcvbnEngine
                 long budgetLeft = Math.Max(0, L33tNarrowBudget - _narrowCount);
                 long share = (budgetLeft + startsLeft - 1) / startsLeft;
                 _largestShare = Math.Max(_largestShare, share);
-                if (WalkStart(start, share))
-                {
-                    stopped.Add(start);
-                }
+                WalkStart(start, share, stopped);
             }
 
             return stopped;
         }
 
-        private bool WalkStart(int start, long share)
+        private void WalkStart(int start, long share, List<int> stopped)
         {
             _start = start;
             _ranges[0] = _words.All;
@@ -446,7 +442,10 @@ internal sealed partial class ZxcvbnEngine
             _narrowLimit = Math.Min(_narrowCount + share, L33tNarrowBudget);
             _stopped = false;
             Walk(start, 0);
-            return _stopped;
+            if (_stopped)
+            {
+                stopped.Add(start);
+            }
         }
 
         private bool HasBudget()
@@ -495,18 +494,23 @@ internal sealed partial class ZxcvbnEngine
             {
                 foreach (char letter in entry.Letters)
                 {
-                    if (HasBudget() && Narrow(depth, letter))
-                    {
-                        _changes.Add((position, letter, entry.Substitution));
-                        Walk(position + entry.Substitution.Length, depth + 1);
-                        _changes.RemoveAt(_changes.Count - 1);
-                    }
+                    WalkSubstitution(position, depth, letter, entry.Substitution);
                 }
             }
 
             if (HasBudget() && Narrow(depth, _lower[position]))
             {
                 Walk(position + 1, depth + 1);
+            }
+        }
+
+        private void WalkSubstitution(int position, int depth, char letter, string substitution)
+        {
+            if (HasBudget() && Narrow(depth, letter))
+            {
+                _changes.Add((position, letter, substitution));
+                Walk(position + substitution.Length, depth + 1);
+                _changes.RemoveAt(_changes.Count - 1);
             }
         }
 

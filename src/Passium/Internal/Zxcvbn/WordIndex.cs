@@ -166,11 +166,7 @@ internal sealed class WordIndex
             hitStart[w] = hitRank.Count;
             foreach (char c in sorted[w])
             {
-                int length = Encode(c, encoded);
-                for (int k = 0; k < length; k++)
-                {
-                    bytes.Add(encoded[k]);
-                }
+                bytes.AddRange(encoded[..Encode(c, encoded)]);
             }
 
             if (bytes.Count - wordStart[w] > MaxEncodedWordLength)

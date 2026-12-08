@@ -181,7 +181,7 @@ public sealed class ZxcvbnParityTests
     {
         string path = Environment.GetEnvironmentVariable("PASSIUM_PARITY_VECTORS") is { Length: > 0 } external
             ? external
-            : Path.Combine(AppContext.BaseDirectory, "Vectors", "zxcvbn-ts-4.3.0-vectors.json");
+            : Path.Join(AppContext.BaseDirectory, "Vectors", "zxcvbn-ts-4.3.0-vectors.json");
         return JsonDocument.Parse(File.ReadAllBytes(path));
     }
 }

@@ -375,7 +375,7 @@ internal sealed partial class ZxcvbnEngine
     }
 
     private static bool IsRecentYear(ReadOnlySpan<char> s) =>
-        char.IsAsciiDigit(s[2]) && char.IsAsciiDigit(s[3]) && ((s[0] == '1' && s[1] == '9') || (s[0] == '2' && s[1] == '0'));
+        s[..2] is "19" or "20" && char.IsAsciiDigit(s[2]) && char.IsAsciiDigit(s[3]);
 
     private static int ParseDigits(ReadOnlySpan<char> digits)
     {
@@ -521,11 +521,13 @@ internal sealed partial class ZxcvbnEngine
         int maxJ = -1;
         foreach (ZxcvbnMatch match in sorted)
         {
-            if (match.J > maxJ)
+            if (match.J <= maxJ)
             {
-                output.Add(match);
-                maxJ = match.J;
+                continue;
             }
+
+            output.Add(match);
+            maxJ = match.J;
         }
     }
 

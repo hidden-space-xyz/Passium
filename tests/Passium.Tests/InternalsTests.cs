@@ -13,7 +13,7 @@ public sealed class InternalsTests
     [Fact]
     internal void SensitiveBuffersAreZeroedOnDispose()
     {
-        var buffer = new SensitiveBuffer<char>(8);
+        using var buffer = new SensitiveBuffer<char>(8);
         "secret!!".AsSpan().CopyTo(buffer.Span);
         Memory<char> alias = buffer.Memory;
         buffer.Dispose();

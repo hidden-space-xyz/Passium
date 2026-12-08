@@ -72,9 +72,8 @@ public sealed class StrengthTests
     internal void StrengthAndEntropyAgree()
     {
         string[] passwords = ["", "a", "password", "Tr0ub4dor&3", "kq7rT2mp", "Gx7$Mq2!Zr9@Lk4#", new string('x', PasswordToolkit.MaxLength)];
-        foreach (string password in passwords)
+        foreach (PasswordStrengthResult result in passwords.Select(Measure))
         {
-            PasswordStrengthResult result = Measure(password);
             Assert.Equal(ZxcvbnMath.GuessesToScore(double.Exp2(result.EntropyBits)), result.Strength);
             Assert.True(result.EntropyBits >= 0);
         }

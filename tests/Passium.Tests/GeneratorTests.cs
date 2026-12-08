@@ -111,7 +111,7 @@ public sealed class GeneratorTests
     [Fact]
     internal void DisposingZeroesThePassword()
     {
-        SecurePassword password = PasswordToolkit.Generate(32);
+        using SecurePassword password = PasswordToolkit.Generate(32);
         ReadOnlySpan<char> view = password.AsSpan();
         char[] alias = view.ToArray();
         Assert.DoesNotContain('\0', alias);
@@ -138,9 +138,9 @@ public sealed class GeneratorTests
         WeakReference reference = GenerateAndForget(out char[] snapshot, out Func<char[]> read);
         Assert.DoesNotContain('\0', snapshot);
 
-        GC.Collect();
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
         GC.WaitForPendingFinalizers();
-        GC.Collect();
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
 
         Assert.False(reference.IsAlive);
         Assert.All(read(), c => Assert.Equal('\0', c));

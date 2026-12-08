@@ -192,10 +192,10 @@ public sealed class BreachCheckTests
     [Fact]
     internal async Task AmbientTraceContextIsNotForwarded()
     {
-        Activity? seen = new("sentinel");
+        var seen = new List<Activity?>();
         var handler = new FakeHandler(_ =>
         {
-            seen = Activity.Current;
+            seen.Add(Activity.Current);
             return Ok($"{OtherSuffix}:1");
         });
         using var activity = new Activity("user-request").SetIdFormat(ActivityIdFormat.W3C).Start();
@@ -203,7 +203,7 @@ public sealed class BreachCheckTests
 
         await CheckAsync(handler, "password");
 
-        Assert.Null(seen);
+        Assert.Null(Assert.Single(seen));
         Assert.Same(activity, Activity.Current);
     }
 

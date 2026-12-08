@@ -17,13 +17,7 @@ internal sealed class AdjacencyGraph
                 throw new InvalidDataException($"Adjacency graph '{raw.Name}' contains a duplicate key.");
             }
 
-            foreach (string? neighbor in key.Neighbors)
-            {
-                if (!string.IsNullOrEmpty(neighbor))
-                {
-                    degreeSum++;
-                }
-            }
+            degreeSum += key.Neighbors.Count(neighbor => !string.IsNullOrEmpty(neighbor));
         }
 
         StartingPositions = raw.Keys.Count;

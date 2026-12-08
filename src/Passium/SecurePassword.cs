@@ -10,7 +10,7 @@ namespace Passium;
 /// </summary>
 /// <remarks>
 /// Dispose the instance as soon as the password is no longer needed, ideally with a <c>using</c> declaration.
-/// <see cref="object.ToString()"/> never returns the password. Instances are not thread-safe.
+/// <see cref="ToString()"/> never returns the password. Instances are not thread-safe.
 /// </remarks>
 public sealed class SecurePassword : IDisposable
 {
@@ -52,6 +52,10 @@ public sealed class SecurePassword : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         return _buffer.Span;
     }
+
+    /// <summary>Returns the name of the type, never the password.</summary>
+    /// <returns>The full name of <see cref="SecurePassword"/>.</returns>
+    public override string ToString() => typeof(SecurePassword).FullName!;
 
     /// <summary>Overwrites the password with zeros and releases it.</summary>
     public void Dispose()

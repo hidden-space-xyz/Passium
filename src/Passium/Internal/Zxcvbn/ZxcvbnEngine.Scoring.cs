@@ -265,15 +265,7 @@ internal sealed partial class ZxcvbnEngine
 
     private static double SeparatorVariations(IReadOnlyList<WordSequenceGap> gaps, ReadOnlySpan<char> password)
     {
-        var nonEmpty = new List<WordSequenceGap>(gaps.Count);
-        foreach (WordSequenceGap gap in gaps)
-        {
-            if (gap.Length > 0)
-            {
-                nonEmpty.Add(gap);
-            }
-        }
-
+        List<WordSequenceGap> nonEmpty = [.. gaps.Where(gap => gap.Length > 0)];
         if (nonEmpty.Count == 0)
         {
             return 1;
@@ -285,12 +277,8 @@ internal sealed partial class ZxcvbnEngine
         bool sameCharacter = true;
         foreach (WordSequenceGap gap in nonEmpty)
         {
-            ReadOnlySpan<char> text = Slice(password, gap);
-            sameGaps &= text.SequenceEqual(first);
-            foreach (char c in text)
-            {
-                sameCharacter &= c == first[0];
-            }
+            sameGaps &= Slice(password, gap).SequenceEqual(first);
+            sameCharacter &= !Slice(password, gap).ContainsAnyExcept(first[0]);
         }
 
         if (sameGaps)
