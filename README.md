@@ -1,10 +1,10 @@
-<p align="center">
-  <img
-    width="100%"
-    alt="Passium"
-    src="https://capsule-render.vercel.app/api?type=waving&height=220&color=0:312e81,50:6d28d9,100:c084fc&text=Passium&fontColor=ffffff&fontSize=60&fontAlign=50&fontAlignY=40&animation=fadeIn"
-  />
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hidden-space-xyz/hidden-space-xyz/main/assets/dark/hero-passium.svg" />
+    <img src="https://raw.githubusercontent.com/hidden-space-xyz/hidden-space-xyz/main/assets/light/hero-passium.svg" width="100%" alt="Passium. Measure, check and generate passwords." />
+  </picture>
 </p>
+
 <p align="center">
   <img alt=".NET" src="https://img.shields.io/badge/.NET_10-512BD4?style=for-the-badge&logo=dotnet&logoColor=white" />
   <img alt="NuGet" src="https://img.shields.io/badge/NuGet-004880?style=for-the-badge&logo=nuget&logoColor=white" />
@@ -289,10 +289,9 @@ Passium is released under the [GNU General Public License v3.0](LICENSE). You ar
 redistribute it, and any derivative work must carry the same license. The embedded zxcvbn-ts data remains under its
 own licenses and attributions; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
-<p align="center">
-  <img
-    width="100%"
-    alt=""
-    src="https://capsule-render.vercel.app/api?type=waving&section=footer&height=140&color=0:c084fc,50:6d28d9,100:312e81&animation=twinkling"
-  />
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hidden-space-xyz/hidden-space-xyz/main/assets/dark/tide-passium.svg" />
+    <img src="https://raw.githubusercontent.com/hidden-space-xyz/hidden-space-xyz/main/assets/light/tide-passium.svg" width="100%" alt="" />
+  </picture>
 </p>
