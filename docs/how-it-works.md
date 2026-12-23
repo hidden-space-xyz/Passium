@@ -109,3 +109,12 @@ total.
 
 The first measurement loads and verifies the embedded dictionaries (about 250 ms; 32 MiB retained for the 1.3 million
 words). `CheckBreachAsync` and `Generate` do not load them.
+
+## References
+
+- NIST SP 800-63B-4, *Digital Identity Guidelines: Authentication and Authenticator Management*, 2025. <https://pages.nist.gov/800-63-4/sp800-63b.html>
+- OWASP Application Security Verification Standard 5.0, V6 Authentication. <https://github.com/OWASP/ASVS/tree/master/5.0/en>
+- D. L. Wheeler, *zxcvbn: Low-Budget Password Strength Estimation*, USENIX Security 2016. <https://github.com/dropbox/zxcvbn>
+- zxcvbn-ts, *zxcvbn for TypeScript and its language packages*, version 4.3.0. <https://github.com/zxcvbn-ts/zxcvbn>
+- Unicode CLDR 49, *Latin-ASCII transform*. <https://github.com/unicode-org/cldr/blob/release-49/common/transforms/Latin-ASCII.xml>
+- Have I Been Pwned API v3, Pwned Passwords. <https://haveibeenpwned.com/API/v3#PwnedPasswords>
