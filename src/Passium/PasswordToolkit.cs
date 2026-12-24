@@ -127,7 +127,7 @@ public static class PasswordToolkit
             throw new ArgumentException($"At most {MaxUserInputs} user inputs are accepted.", nameof(userInputs));
         }
 
-        foreach (string input in userInputs)
+        foreach (var input in userInputs)
         {
             if (input is null)
             {

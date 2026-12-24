@@ -32,7 +32,7 @@ internal static class ZxcvbnMath
         }
 
         double f = 1;
-        for (int i = 2; i <= n; i++)
+        for (var i = 2; i <= n; i++)
         {
             f *= i;
         }

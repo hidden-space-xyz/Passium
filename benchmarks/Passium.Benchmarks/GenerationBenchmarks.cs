@@ -19,7 +19,7 @@ public class GenerationBenchmarks
     [Benchmark]
     public char Generate()
     {
-        using SecurePassword password = PasswordToolkit.Generate(Length, Sets);
+        using var password = PasswordToolkit.Generate(Length, Sets);
         return password.AsSpan()[0];
     }
 }

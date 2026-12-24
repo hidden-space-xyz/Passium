@@ -34,8 +34,8 @@ internal ref struct SpanReader
 
     public string ReadAscii(int length)
     {
-        ReadOnlySpan<byte> bytes = ReadBytes(length);
-        foreach (byte b in bytes)
+        var bytes = ReadBytes(length);
+        foreach (var b in bytes)
         {
             if (b is < 0x20 or > 0x7E)
             {
@@ -48,7 +48,7 @@ internal ref struct SpanReader
 
     public string ReadShortAscii()
     {
-        byte length = ReadByte();
+        var length = ReadByte();
         if (length == 0)
         {
             throw Invalid();
@@ -80,7 +80,7 @@ internal ref struct SpanReader
             throw Invalid();
         }
 
-        ReadOnlySpan<byte> slice = _data.Slice(_position, count);
+        var slice = _data.Slice(_position, count);
         _position += count;
         return slice;
     }

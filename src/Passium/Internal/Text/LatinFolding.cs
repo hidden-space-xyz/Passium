@@ -43,7 +43,7 @@ internal static class LatinFolding
         }
 
         SensitiveBuffer<char> folded;
-        using (SensitiveBuffer<char> decomposed = PasswordText.Normalize(wellFormed, NormalizationForm.FormD))
+        using (var decomposed = PasswordText.Normalize(wellFormed, NormalizationForm.FormD))
         using (var stripped = new SensitiveBuffer<char>(decomposed.Length * MaxExpansion))
         {
             stripped.Length = StripMarksAndReplace(decomposed.Span, stripped.FullSpan);
@@ -63,9 +63,9 @@ internal static class LatinFolding
 
     private static int StripMarksAndReplace(ReadOnlySpan<char> decomposed, Span<char> destination)
     {
-        int written = 0;
-        bool afterLatin = false;
-        foreach (Rune rune in decomposed.EnumerateRunes())
+        var written = 0;
+        var afterLatin = false;
+        foreach (var rune in decomposed.EnumerateRunes())
         {
             if (afterLatin && Rune.GetUnicodeCategory(rune) == UnicodeCategory.NonSpacingMark)
             {
@@ -73,7 +73,7 @@ internal static class LatinFolding
             }
 
             afterLatin = IsLatinLetterOrDigit(rune);
-            if (Replacements.TryGetValue(rune.Value, out string? replacement))
+            if (Replacements.TryGetValue(rune.Value, out var replacement))
             {
                 replacement.CopyTo(destination[written..]);
                 written += replacement.Length;
@@ -89,7 +89,7 @@ internal static class LatinFolding
 
     private static bool IsLatinLetterOrDigit(Rune rune)
     {
-        int value = rune.Value;
+        var value = rune.Value;
         if (rune.IsAscii)
         {
             return char.IsAsciiLetterOrDigit((char)value);

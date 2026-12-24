@@ -69,7 +69,7 @@ internal sealed class PwnedPasswordsClient
         try
         {
             SHA1.HashData(utf8.Span, hash);
-            if (!Convert.TryToHexString(hash, hex, out int written) || written != hex.Length)
+            if (!Convert.TryToHexString(hash, hex, out var written) || written != hex.Length)
             {
                 throw new InvalidOperationException("Hex encoding failed.");
             }
@@ -82,12 +82,12 @@ internal sealed class PwnedPasswordsClient
 
     internal static BreachStatus MatchRange(ReadOnlySpan<byte> body, ReadOnlySpan<char> suffix)
     {
-        bool found = false;
-        int lines = 0;
+        var found = false;
+        var lines = 0;
         while (!body.IsEmpty)
         {
-            int newline = body.IndexOf((byte)'\n');
-            ReadOnlySpan<byte> line = newline < 0 ? body : body[..newline];
+            var newline = body.IndexOf((byte)'\n');
+            var line = newline < 0 ? body : body[..newline];
             body = newline < 0 ? [] : body[(newline + 1)..];
             if (!line.IsEmpty && line[^1] == (byte)'\r')
             {
@@ -99,7 +99,7 @@ internal sealed class PwnedPasswordsClient
                 continue;
             }
 
-            if (!TryParseLine(line, out long count))
+            if (!TryParseLine(line, out var count))
             {
                 return BreachStatus.Unavailable;
             }
@@ -135,7 +135,7 @@ internal sealed class PwnedPasswordsClient
 
     private static SensitiveBuffer<char> HashForms(ReadOnlySpan<char> wellFormed)
     {
-        bool isCanonical = wellFormed.IsNormalized(NormalizationForm.FormC);
+        var isCanonical = wellFormed.IsNormalized(NormalizationForm.FormC);
         var hashes = new SensitiveBuffer<char>(isCanonical ? HexLength : 2 * HexLength);
         try
         {
@@ -145,7 +145,7 @@ internal sealed class PwnedPasswordsClient
             }
             else
             {
-                using SensitiveBuffer<char> canonical = PasswordText.Normalize(wellFormed, NormalizationForm.FormC);
+                using var canonical = PasswordText.Normalize(wellFormed, NormalizationForm.FormC);
                 ComputeSha1Hex(canonical.Span, hashes.Span[..HexLength]);
                 ComputeSha1Hex(wellFormed, hashes.Span[HexLength..]);
             }
@@ -171,7 +171,7 @@ internal sealed class PwnedPasswordsClient
             return false;
         }
 
-        foreach (byte b in line[..SuffixLength])
+        foreach (var b in line[..SuffixLength])
         {
             if (!char.IsAsciiHexDigit((char)b))
             {
@@ -179,13 +179,13 @@ internal sealed class PwnedPasswordsClient
             }
         }
 
-        ReadOnlySpan<byte> digits = line[(SuffixLength + 1)..];
+        var digits = line[(SuffixLength + 1)..];
         if (digits.Length > MaxPrevalenceDigits)
         {
             return false;
         }
 
-        foreach (byte b in digits)
+        foreach (var b in digits)
         {
             if (b is < (byte)'0' or > (byte)'9')
             {
@@ -200,8 +200,8 @@ internal sealed class PwnedPasswordsClient
 
     private static bool SuffixEquals(ReadOnlySpan<byte> candidate, ReadOnlySpan<char> suffix)
     {
-        int difference = 0;
-        for (int k = 0; k < SuffixLength; k++)
+        var difference = 0;
+        for (var k = 0; k < SuffixLength; k++)
         {
             difference |= char.ToUpperInvariant((char)candidate[k]) ^ suffix[k];
         }
@@ -213,10 +213,10 @@ internal sealed class PwnedPasswordsClient
     {
         using (hashes)
         {
-            BreachStatus status = BreachStatus.NotBreached;
-            for (int offset = 0; offset < hashes.Length; offset += HexLength)
+            var status = BreachStatus.NotBreached;
+            for (var offset = 0; offset < hashes.Length; offset += HexLength)
             {
-                BreachStatus form = await QueryAsync(hashes.Memory.Slice(offset, HexLength), cancellationToken).ConfigureAwait(false);
+                var form = await QueryAsync(hashes.Memory.Slice(offset, HexLength), cancellationToken).ConfigureAwait(false);
                 if (form == BreachStatus.Breached)
                 {
                     return BreachStatus.Breached;
@@ -234,7 +234,7 @@ internal sealed class PwnedPasswordsClient
 
     private async Task<BreachStatus> QueryAsync(ReadOnlyMemory<char> hex, CancellationToken cancellationToken)
     {
-        Uri requestUri = new(RangeAddress, new string(hex.Span[..PrefixLength]));
+        var requestUri = new Uri(RangeAddress, new string(hex.Span[..PrefixLength]));
         Activity.Current = null;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(_timeout);
@@ -245,7 +245,7 @@ internal sealed class PwnedPasswordsClient
             request.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/plain"));
 
-            using HttpResponseMessage response = await _httpClient
+            using var response = await _httpClient
                 .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token)
                 .ConfigureAwait(false);
             if (response.StatusCode != HttpStatusCode.OK || response.Content.Headers.ContentLength > MaxResponseBytes)
@@ -253,7 +253,7 @@ internal sealed class PwnedPasswordsClient
                 return BreachStatus.Unavailable;
             }
 
-            Stream stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
+            var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
             await using (stream.ConfigureAwait(false))
             {
                 return await ReadAndMatchAsync(stream, hex[PrefixLength..], timeout.Token).ConfigureAwait(false);
@@ -271,21 +271,21 @@ internal sealed class PwnedPasswordsClient
 
     private static async Task<BreachStatus> ReadAndMatchAsync(Stream stream, ReadOnlyMemory<char> suffix, CancellationToken cancellationToken)
     {
-        byte[] buffer = ArrayPool<byte>.Shared.Rent(64 * 1024);
-        int length = 0;
+        var buffer = ArrayPool<byte>.Shared.Rent(64 * 1024);
+        var length = 0;
         try
         {
             while (true)
             {
                 if (length == buffer.Length)
                 {
-                    byte[] larger = ArrayPool<byte>.Shared.Rent(Math.Min(buffer.Length * 2, MaxResponseBytes + 1));
+                    var larger = ArrayPool<byte>.Shared.Rent(Math.Min(buffer.Length * 2, MaxResponseBytes + 1));
                     buffer.AsSpan(0, length).CopyTo(larger);
                     ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
                     buffer = larger;
                 }
 
-                int read = await stream.ReadAsync(buffer.AsMemory(length), cancellationToken).ConfigureAwait(false);
+                var read = await stream.ReadAsync(buffer.AsMemory(length), cancellationToken).ConfigureAwait(false);
                 if (read == 0)
                 {
                     break;

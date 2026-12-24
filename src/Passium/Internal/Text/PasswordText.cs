@@ -6,9 +6,9 @@ internal static class PasswordText
 {
     public static bool IsWellFormedUtf16(ReadOnlySpan<char> text)
     {
-        for (int k = 0; k < text.Length; k++)
+        for (var k = 0; k < text.Length; k++)
         {
-            char c = text[k];
+            var c = text[k];
             if (char.IsHighSurrogate(c))
             {
                 if (k + 1 >= text.Length || !char.IsLowSurrogate(text[k + 1]))
@@ -34,11 +34,11 @@ internal static class PasswordText
             return Copy(wellFormed);
         }
 
-        int length = wellFormed.GetNormalizedLength(form);
+        var length = wellFormed.GetNormalizedLength(form);
         var buffer = new SensitiveBuffer<char>(length);
         try
         {
-            if (!wellFormed.TryNormalize(buffer.Span, out int written, form))
+            if (!wellFormed.TryNormalize(buffer.Span, out var written, form))
             {
                 throw new InvalidOperationException("Unicode normalization failed.");
             }

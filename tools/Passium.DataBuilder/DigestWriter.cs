@@ -19,12 +19,12 @@ internal static class DigestWriter
 
     private static void AppendDigest(StringBuilder builder, string name, string path)
     {
-        byte[] digest = SHA256.HashData(File.ReadAllBytes(path));
+        var digest = SHA256.HashData(File.ReadAllBytes(path));
         builder.Append(CultureInfo.InvariantCulture, $"    public static ReadOnlySpan<byte> {name} =>\n    [\n");
-        for (int row = 0; row < digest.Length; row += 8)
+        for (var row = 0; row < digest.Length; row += 8)
         {
             builder.Append("        ");
-            for (int k = row; k < row + 8; k++)
+            for (var k = row; k < row + 8; k++)
             {
                 builder.Append(CultureInfo.InvariantCulture, $"0x{digest[k]:x2},");
                 if (k < row + 7)

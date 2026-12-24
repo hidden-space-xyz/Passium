@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Security.Cryptography;
 
 namespace Passium.Internal.Data;
@@ -11,7 +10,7 @@ internal static class EmbeddedData
 
     public static byte[] LoadVerifiedPayload(string resourceName, ReadOnlySpan<byte> expectedSha256, ReadOnlySpan<byte> kind)
     {
-        byte[] container = ReadResource(resourceName);
+        var container = ReadResource(resourceName);
         Span<byte> actual = stackalloc byte[SHA256.HashSizeInBytes];
         SHA256.HashData(container, actual);
         if (expectedSha256.Length != SHA256.HashSizeInBytes || !CryptographicOperations.FixedTimeEquals(actual, expectedSha256))
@@ -24,15 +23,15 @@ internal static class EmbeddedData
 
     private static byte[] ReadResource(string resourceName)
     {
-        Assembly assembly = typeof(EmbeddedData).Assembly;
-        using Stream stream = assembly.GetManifestResourceStream(resourceName)
+        var assembly = typeof(EmbeddedData).Assembly;
+        using var stream = assembly.GetManifestResourceStream(resourceName)
             ?? throw new InvalidDataException($"Embedded resource '{resourceName}' is missing.");
         if (stream.Length is <= 0 or > MaxResourceLength)
         {
             throw new InvalidDataException($"Embedded resource '{resourceName}' has an invalid size.");
         }
 
-        byte[] buffer = new byte[stream.Length];
+        var buffer = new byte[stream.Length];
         stream.ReadExactly(buffer);
         return buffer;
     }

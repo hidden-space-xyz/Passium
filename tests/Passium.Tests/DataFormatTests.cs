@@ -29,7 +29,7 @@ public sealed class DataFormatTests
         writer.WriteInt32(-2);
         writer.WriteBytes([9, 8, 7]);
         writer.WriteShortAscii("Hi ~!");
-        byte[] bytes = writer.ToArray();
+        var bytes = writer.ToArray();
 
         byte[] expected =
         [
@@ -45,7 +45,7 @@ public sealed class DataFormatTests
         Assert.Equal(0xAB, reader.ReadByte());
         Assert.Equal(0x1234, reader.ReadUInt16());
         Assert.Equal(-2, reader.ReadInt32());
-        byte[] raw = reader.ReadBytes(3).ToArray();
+        var raw = reader.ReadBytes(3).ToArray();
         Assert.Equal(expected[7..10], raw);
         Assert.False(reader.IsAtEnd);
         Assert.Equal("Hi ~!", reader.ReadAscii(reader.ReadByte()));
@@ -57,12 +57,12 @@ public sealed class DataFormatTests
     internal void WriterGrowsBeyondItsInitialBuffer()
     {
         var writer = new PayloadWriter();
-        for (int k = 0; k < 40_000; k++)
+        for (var k = 0; k < 40_000; k++)
         {
             writer.WriteInt32(k);
         }
 
-        byte[] bytes = writer.ToArray();
+        var bytes = writer.ToArray();
         Assert.Equal(160_000, bytes.Length);
         Assert.Equal(39_999, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(bytes.Length - 4)));
     }
@@ -141,7 +141,7 @@ public sealed class DataFormatTests
     {
         byte[] data = [.. Enumerable.Range(0x20, 0x7F - 0x20).Select(b => (byte)b)];
         var reader = new SpanReader(data);
-        string text = reader.ReadAscii(data.Length);
+        var text = reader.ReadAscii(data.Length);
         Assert.Equal(' ', text[0]);
         Assert.Equal('~', text[^1]);
         Assert.True(reader.IsAtEnd);
@@ -158,8 +158,8 @@ public sealed class DataFormatTests
     [Fact]
     internal void ContainerRejectsForeignMagicAndKinds()
     {
-        byte[] container = DataContainer.Pack("TEST"u8, Encoding.ASCII.GetBytes("passium"));
-        byte[] badMagic = (byte[])container.Clone();
+        var container = DataContainer.Pack("TEST"u8, Encoding.ASCII.GetBytes("passium"));
+        var badMagic = (byte[])container.Clone();
         badMagic[0] ^= 0xFF;
 
         Assert.Throws<InvalidDataException>(() => DataContainer.Unpack(badMagic, "TEST"u8));
@@ -169,8 +169,8 @@ public sealed class DataFormatTests
     [Fact]
     internal void ContainerRejectsDeclaredLengthsThatDoNotMatchThePayload()
     {
-        byte[] payload = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat("passium-container", 200)));
-        byte[] container = DataContainer.Pack("TEST"u8, payload);
+        var payload = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat("passium-container", 200)));
+        var container = DataContainer.Pack("TEST"u8, payload);
         Assert.Equal("PSM1TEST"u8.ToArray(), container[..8]);
         Assert.Equal((uint)payload.Length, BinaryPrimitives.ReadUInt32LittleEndian(container.AsSpan(8)));
 
@@ -186,10 +186,10 @@ public sealed class DataFormatTests
     [Fact]
     internal void CorruptedCompressedStreamsAreRejected()
     {
-        byte[] payload = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat("passium-container", 200)));
-        byte[] container = DataContainer.Pack("TEST"u8, payload);
-        byte[] corrupted = (byte[])container.Clone();
-        for (int k = DataContainer.HeaderLength; k < corrupted.Length; k++)
+        var payload = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat("passium-container", 200)));
+        var container = DataContainer.Pack("TEST"u8, payload);
+        var corrupted = (byte[])container.Clone();
+        for (var k = DataContainer.HeaderLength; k < corrupted.Length; k++)
         {
             corrupted[k] = 0xFF;
         }
@@ -210,9 +210,9 @@ public sealed class DataFormatTests
     [Fact]
     internal void EmbeddedZxcvbnPayloadRoundTripsByteForByte()
     {
-        byte[] payload = LoadZxcvbnPayload();
-        ZxcvbnRawData raw = ZxcvbnDataFormat.Deserialize(payload);
-        byte[] serialized = ZxcvbnDataFormat.Serialize(raw);
+        var payload = LoadZxcvbnPayload();
+        var raw = ZxcvbnDataFormat.Deserialize(payload);
+        var serialized = ZxcvbnDataFormat.Serialize(raw);
 
         Assert.True(payload.AsSpan().SequenceEqual(serialized));
         Assert.Equal(388, raw.DictionaryNames.Count);
@@ -225,14 +225,14 @@ public sealed class DataFormatTests
     [Fact]
     internal void SampleZxcvbnDataRoundTrips()
     {
-        byte[] payload = ZxcvbnDataFormat.Serialize(SampleRawData());
+        var payload = ZxcvbnDataFormat.Serialize(SampleRawData());
         Assert.Equal(SamplePayloadLength, payload.Length);
         Assert.Equal(ZxcvbnDataFormat.Version, BinaryPrimitives.ReadUInt16LittleEndian(payload));
 
-        ZxcvbnRawData copy = ZxcvbnDataFormat.Deserialize(payload);
+        var copy = ZxcvbnDataFormat.Deserialize(payload);
         Assert.Equal(["words", "more"], copy.DictionaryNames);
         Assert.Equal(["alpha", "beta", SampleAccentedWord, SampleCjkWord], Enumerable.Range(0, copy.Words.Count).Select(copy.Words.GetWord));
-        RawGraph graph = Assert.Single(copy.Graphs);
+        var graph = Assert.Single(copy.Graphs);
         Assert.Equal("qwerty", graph.Name);
         Assert.Equal(2, graph.SlotCount);
         Assert.Equal(['a', 'b'], graph.Keys.Select(k => k.Key));
@@ -244,9 +244,9 @@ public sealed class DataFormatTests
     [Fact]
     internal void EmptyZxcvbnDataRoundTrips()
     {
-        byte[] payload = ZxcvbnDataFormat.Serialize(new ZxcvbnRawData([], WordIndex.Build([]), []));
+        var payload = ZxcvbnDataFormat.Serialize(new ZxcvbnRawData([], WordIndex.Build([]), []));
         Assert.Equal([2, 0, 0, 0, 0, 0, 0, 0, 0], payload);
-        ZxcvbnRawData copy = ZxcvbnDataFormat.Deserialize(payload);
+        var copy = ZxcvbnDataFormat.Deserialize(payload);
         Assert.Empty(copy.DictionaryNames);
         Assert.Equal(0, copy.Words.Count);
         Assert.Empty(copy.Graphs);
@@ -273,7 +273,7 @@ public sealed class DataFormatTests
     [InlineData("empty-neighbor")]
     internal void TamperedZxcvbnPayloadsAreRejected(string tamper)
     {
-        byte[] payload = ZxcvbnDataFormat.Serialize(SampleRawData());
+        var payload = ZxcvbnDataFormat.Serialize(SampleRawData());
         switch (tamper)
         {
             case "version":
@@ -376,7 +376,7 @@ public sealed class DataFormatTests
             }
             else
             {
-                for (int g = 0; g < 2; g++)
+                for (var g = 0; g < 2; g++)
                 {
                     writer.WriteShortAscii("qwerty");
                     writer.WriteByte(1);
@@ -385,7 +385,7 @@ public sealed class DataFormatTests
             }
         }
 
-        byte[] payload = writer.ToArray();
+        var payload = writer.ToArray();
         Assert.Throws<InvalidDataException>(() => ZxcvbnDataFormat.Deserialize(payload));
     }
 
@@ -424,8 +424,8 @@ public sealed class DataFormatTests
             writer.WriteUInt16(ushort.MaxValue);
         }
 
-        byte[] payload = writer.ToArray();
-        long allocated = BytesAllocatedBy(
+        var payload = writer.ToArray();
+        var allocated = BytesAllocatedBy(
             () => Assert.Throws<InvalidDataException>(() => ZxcvbnDataFormat.Deserialize(payload)));
         Assert.True(allocated < 64 * 1024, $"{allocated} bytes were allocated before the payload was rejected.");
     }
@@ -433,10 +433,10 @@ public sealed class DataFormatTests
     [Fact]
     internal void NeighborsAsLongAsTheNullMarkerCannotBeWritten()
     {
-        string longest = new((char)0x0436, byte.MaxValue - 1);
+        var longest = new string((char)0x0436, byte.MaxValue - 1);
         var data = new ZxcvbnRawData([], WordIndex.Build([]), [new RawGraph("jcuken", 1, [new RawGraphKey((char)0x0436, [longest])])]);
-        ZxcvbnRawData copy = ZxcvbnDataFormat.Deserialize(ZxcvbnDataFormat.Serialize(data));
-        RawGraphKey key = Assert.Single(Assert.Single(copy.Graphs).Keys);
+        var copy = ZxcvbnDataFormat.Deserialize(ZxcvbnDataFormat.Serialize(data));
+        var key = Assert.Single(Assert.Single(copy.Graphs).Keys);
         Assert.Equal((char)0x0436, key.Key);
         Assert.Equal(longest, key.Neighbors[0]);
 
@@ -447,10 +447,10 @@ public sealed class DataFormatTests
     [Fact]
     internal void EveryTruncationOfAZxcvbnPayloadIsRejected()
     {
-        byte[] payload = ZxcvbnDataFormat.Serialize(SampleRawData());
-        for (int length = 0; length < payload.Length; length++)
+        var payload = ZxcvbnDataFormat.Serialize(SampleRawData());
+        for (var length = 0; length < payload.Length; length++)
         {
-            byte[] truncated = payload[..length];
+            var truncated = payload[..length];
             Assert.Throws<InvalidDataException>(() => ZxcvbnDataFormat.Deserialize(truncated));
         }
 
@@ -461,7 +461,7 @@ public sealed class DataFormatTests
     [Fact]
     internal void ZxcvbnSerializerRejectsDataItCannotEncode()
     {
-        WordIndex words = WordIndex.Build([["ok"]]);
+        var words = WordIndex.Build([["ok"]]);
         Assert.Throws<ArgumentNullException>(() => ZxcvbnDataFormat.Serialize(null!));
         Assert.Throws<ArgumentException>(() => ZxcvbnDataFormat.Serialize(new ZxcvbnRawData([], WordIndex.Build([]), [new RawGraph("qwerty", 2, [new RawGraphKey('a', ["b"])])])));
         Assert.Throws<ArgumentException>(() => ZxcvbnDataFormat.Serialize(new ZxcvbnRawData([], WordIndex.Build([]), [new RawGraph("qwerty", 1, [new RawGraphKey('a', [string.Empty])])])));
@@ -472,7 +472,7 @@ public sealed class DataFormatTests
 
     private static long BytesAllocatedBy(Action action)
     {
-        long before = GC.GetAllocatedBytesForCurrentThread();
+        var before = GC.GetAllocatedBytesForCurrentThread();
         action();
         return GC.GetAllocatedBytesForCurrentThread() - before;
     }
@@ -482,7 +482,7 @@ public sealed class DataFormatTests
 
     private static byte[] WithDeclaredLength(byte[] container, uint length)
     {
-        byte[] copy = (byte[])container.Clone();
+        var copy = (byte[])container.Clone();
         BinaryPrimitives.WriteUInt32LittleEndian(copy.AsSpan(8), length);
         return copy;
     }

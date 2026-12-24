@@ -25,13 +25,13 @@ internal static class DataContainer
             throw new ArgumentException("Payload is too large.", nameof(payload));
         }
 
-        byte[] compressed = new byte[BrotliEncoder.GetMaxCompressedLength(payload.Length)];
-        if (!BrotliEncoder.TryCompress(payload, compressed, out int written, BrotliQuality, BrotliWindowBits))
+        var compressed = new byte[BrotliEncoder.GetMaxCompressedLength(payload.Length)];
+        if (!BrotliEncoder.TryCompress(payload, compressed, out var written, BrotliQuality, BrotliWindowBits))
         {
             throw new InvalidOperationException("Brotli compression failed.");
         }
 
-        byte[] container = new byte[HeaderLength + written];
+        var container = new byte[HeaderLength + written];
         Magic.CopyTo(container);
         kind.CopyTo(container.AsSpan(4));
         BinaryPrimitives.WriteUInt32LittleEndian(container.AsSpan(8), (uint)payload.Length);
@@ -48,14 +48,14 @@ internal static class DataContainer
             throw new InvalidDataException("Passium embedded data has an unexpected header.");
         }
 
-        uint length = BinaryPrimitives.ReadUInt32LittleEndian(container.Slice(8, 4));
+        var length = BinaryPrimitives.ReadUInt32LittleEndian(container.Slice(8, 4));
         if (length > MaxPayloadLength)
         {
             throw new InvalidDataException("Passium embedded data declares an invalid length.");
         }
 
-        byte[] payload = new byte[length];
-        if (!BrotliDecoder.TryDecompress(container[HeaderLength..], payload, out int written) || written != payload.Length)
+        var payload = new byte[length];
+        if (!BrotliDecoder.TryDecompress(container[HeaderLength..], payload, out var written) || written != payload.Length)
         {
             throw new InvalidDataException("Passium embedded data could not be decompressed.");
         }

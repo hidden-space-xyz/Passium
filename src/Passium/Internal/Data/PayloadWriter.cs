@@ -35,10 +35,10 @@ internal sealed class PayloadWriter
         }
 
         WriteByte((byte)value.Length);
-        Span<byte> bytes = _buffer.GetSpan(value.Length);
-        for (int k = 0; k < value.Length; k++)
+        var bytes = _buffer.GetSpan(value.Length);
+        for (var k = 0; k < value.Length; k++)
         {
-            char c = value[k];
+            var c = value[k];
             if (c is < (char)0x20 or > (char)0x7E)
             {
                 throw new ArgumentException("ASCII field contains a character outside printable ASCII.", nameof(value));

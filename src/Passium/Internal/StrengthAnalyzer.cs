@@ -14,25 +14,25 @@ internal static class StrengthAnalyzer
 
     public static PasswordStrengthResult Measure(ReadOnlySpan<char> wellFormed, ReadOnlySpan<string> userInputs, int referenceYear)
     {
-        using SensitiveBuffer<char> canonical = PasswordText.Normalize(wellFormed, NormalizationForm.FormC);
-        using UserInputForms canonicalInputs = UserInputForms.Normalize(userInputs, NormalizationForm.FormC);
-        GuessEstimate weakest = Estimate(canonical.Span, canonicalInputs, referenceYear);
+        using var canonical = PasswordText.Normalize(wellFormed, NormalizationForm.FormC);
+        using var canonicalInputs = UserInputForms.Normalize(userInputs, NormalizationForm.FormC);
+        var weakest = Estimate(canonical.Span, canonicalInputs, referenceYear);
 
-        using SensitiveBuffer<char>? compatibility = canonical.Span.IsNormalized(NormalizationForm.FormKC)
+        using var compatibility = canonical.Span.IsNormalized(NormalizationForm.FormKC)
             ? null
             : PasswordText.Normalize(canonical.Span, NormalizationForm.FormKC);
-        using UserInputForms? compatibilityInputs = canonicalInputs.IsNormalized(NormalizationForm.FormKC)
+        using var compatibilityInputs = canonicalInputs.IsNormalized(NormalizationForm.FormKC)
             ? null
             : canonicalInputs.Normalize(NormalizationForm.FormKC);
         ReadOnlySpan<char> compatible = compatibility is null ? canonical.Span : compatibility.Span;
-        UserInputForms compatibleInputs = compatibilityInputs ?? canonicalInputs;
+        var compatibleInputs = compatibilityInputs ?? canonicalInputs;
         if (compatibility is not null || compatibilityInputs is not null)
         {
             weakest = Weaker(weakest, Estimate(compatible, compatibleInputs, referenceYear));
         }
 
-        using SensitiveBuffer<char>? folded = LatinFolding.Fold(compatible);
-        using UserInputForms? foldedInputs = compatibleInputs.Fold();
+        using var folded = LatinFolding.Fold(compatible);
+        using var foldedInputs = compatibleInputs.Fold();
         if (folded is not null || foldedInputs is not null)
         {
             weakest = Weaker(weakest, Estimate(folded is null ? compatible : folded.Span, foldedInputs ?? compatibleInputs, referenceYear));
@@ -42,7 +42,7 @@ internal static class StrengthAnalyzer
         {
             using var mapped = new SensitiveBuffer<char>(canonical.Length);
             KeyboardLayouts.MapToQwerty(canonical.Span, mapped.Span);
-            using UserInputForms mappedInputs = canonicalInputs.MapToQwerty();
+            using var mappedInputs = canonicalInputs.MapToQwerty();
             weakest = Weaker(weakest, Estimate(mapped.Span, mappedInputs, referenceYear));
         }
 
@@ -66,9 +66,9 @@ internal static class StrengthAnalyzer
 
     private static GuessEstimate Estimate(ReadOnlySpan<char> text, UserInputForms userInputs, int referenceYear)
     {
-        ReadOnlySpan<char> analyzed = text[..PasswordText.AnalysisLength(text, PasswordToolkit.MaxLength)];
-        using UserInputIndex? index = userInputs.Count == 0 ? null : userInputs.CreateIndex();
-        ZxcvbnAnalysis analysis = Engine.Value.Analyze(analyzed, referenceYear, index);
+        var analyzed = text[..PasswordText.AnalysisLength(text, PasswordToolkit.MaxLength)];
+        using var index = userInputs.Count == 0 ? null : userInputs.CreateIndex();
+        var analysis = Engine.Value.Analyze(analyzed, referenceYear, index);
         return new GuessEstimate(analysis.Guesses, Math.Log2(analysis.Guesses));
     }
 }

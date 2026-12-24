@@ -9,8 +9,8 @@ internal sealed class AdjacencyGraph
         ArgumentNullException.ThrowIfNull(raw);
         Name = raw.Name;
         _neighbors = new Dictionary<char, string?[]>(raw.Keys.Count);
-        int degreeSum = 0;
-        foreach (RawGraphKey key in raw.Keys)
+        var degreeSum = 0;
+        foreach (var key in raw.Keys)
         {
             if (!_neighbors.TryAdd(key.Key, [.. key.Neighbors]))
             {
@@ -34,5 +34,5 @@ internal sealed class AdjacencyGraph
     public bool IsKeypad { get; }
 
     public ReadOnlySpan<string?> GetNeighbors(char key) =>
-        _neighbors.TryGetValue(key, out string?[]? neighbors) ? neighbors : [];
+        _neighbors.TryGetValue(key, out var neighbors) ? neighbors : [];
 }

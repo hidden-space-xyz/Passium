@@ -29,25 +29,25 @@ internal static class ZxcvbnDataFormat
         var writer = new PayloadWriter();
         writer.WriteUInt16(Version);
         writer.WriteUInt16((ushort)data.DictionaryNames.Count);
-        foreach (string name in data.DictionaryNames)
+        foreach (var name in data.DictionaryNames)
         {
             writer.WriteShortAscii(name);
         }
 
-        WordIndex words = data.Words;
+        var words = data.Words;
         writer.WriteInt32(words.Count);
         ReadOnlySpan<byte> previous = [];
-        for (int w = 0; w < words.Count; w++)
+        for (var w = 0; w < words.Count; w++)
         {
-            ReadOnlySpan<byte> word = words.GetEncodedWord(w);
-            int shared = previous.CommonPrefixLength(word);
+            var word = words.GetEncodedWord(w);
+            var shared = previous.CommonPrefixLength(word);
             writer.WriteByte((byte)shared);
             writer.WriteByte((byte)(word.Length - shared));
             writer.WriteBytes(word[shared..]);
-            int hitStart = words.GetHitStart(w);
-            int hitEnd = words.GetHitEnd(w);
+            var hitStart = words.GetHitStart(w);
+            var hitEnd = words.GetHitEnd(w);
             writer.WriteUInt16(checked((ushort)(hitEnd - hitStart)));
-            for (int h = hitStart; h < hitEnd; h++)
+            for (var h = hitStart; h < hitEnd; h++)
             {
                 if (words.GetHitDictionary(h) >= data.DictionaryNames.Count)
                 {
@@ -62,12 +62,12 @@ internal static class ZxcvbnDataFormat
         }
 
         writer.WriteByte(checked((byte)data.Graphs.Count));
-        foreach (RawGraph graph in data.Graphs)
+        foreach (var graph in data.Graphs)
         {
             writer.WriteShortAscii(graph.Name);
             writer.WriteByte(checked((byte)graph.SlotCount));
             writer.WriteUInt16(checked((ushort)graph.Keys.Count));
-            foreach (RawGraphKey key in graph.Keys)
+            foreach (var key in graph.Keys)
             {
                 if (key.Neighbors.Count != graph.SlotCount)
                 {
@@ -75,7 +75,7 @@ internal static class ZxcvbnDataFormat
                 }
 
                 writer.WriteUInt16(key.Key);
-                foreach (string? neighbor in key.Neighbors)
+                foreach (var neighbor in key.Neighbors)
                 {
                     if (neighbor is null)
                     {
@@ -88,7 +88,7 @@ internal static class ZxcvbnDataFormat
                     else
                     {
                         writer.WriteByte((byte)neighbor.Length);
-                        foreach (char c in neighbor)
+                        foreach (var c in neighbor)
                         {
                             writer.WriteUInt16(c);
                         }
@@ -111,7 +111,7 @@ internal static class ZxcvbnDataFormat
         int dictionaryCount = reader.ReadUInt16();
         var names = new string[dictionaryCount];
         var uniqueNames = new HashSet<string>(StringComparer.Ordinal);
-        for (int d = 0; d < dictionaryCount; d++)
+        for (var d = 0; d < dictionaryCount; d++)
         {
             names[d] = reader.ReadShortAscii();
             if (!uniqueNames.Add(names[d]))
@@ -120,15 +120,15 @@ internal static class ZxcvbnDataFormat
             }
         }
 
-        WordIndex words = ReadWords(ref reader, dictionaryCount);
-        RawGraph[] graphs = ReadGraphs(ref reader);
+        var words = ReadWords(ref reader, dictionaryCount);
+        var graphs = ReadGraphs(ref reader);
         reader.EnsureEnd();
         return new ZxcvbnRawData(names, words, graphs);
     }
 
     private static WordIndex ReadWords(ref SpanReader reader, int dictionaryCount)
     {
-        int wordCount = reader.ReadInt32();
+        var wordCount = reader.ReadInt32();
         if (wordCount is < 0 or > MaxWordCount)
         {
             throw new InvalidDataException("Invalid zxcvbn word count.");
@@ -136,13 +136,13 @@ internal static class ZxcvbnDataFormat
 
         reader.EnsureAvailable((ulong)wordCount * MinEncodedWordSize);
         var bytes = new GrowableArray<byte>(wordCount * 8);
-        int[] wordStart = new int[wordCount + 1];
-        int[] hitStart = new int[wordCount + 1];
+        var wordStart = new int[wordCount + 1];
+        var hitStart = new int[wordCount + 1];
         var hitDictionary = new GrowableArray<ushort>(wordCount);
         var hitRank = new GrowableArray<int>(wordCount);
-        int previousStart = 0;
-        int previousLength = 0;
-        for (int w = 0; w < wordCount; w++)
+        var previousStart = 0;
+        var previousLength = 0;
+        for (var w = 0; w < wordCount; w++)
         {
             int shared = reader.ReadByte();
             int suffixLength = reader.ReadByte();
@@ -151,13 +151,13 @@ internal static class ZxcvbnDataFormat
                 throw new InvalidDataException("Invalid zxcvbn word prefix.");
             }
 
-            ReadOnlySpan<byte> suffix = reader.ReadBytes(suffixLength);
+            var suffix = reader.ReadBytes(suffixLength);
             if (shared < previousLength && suffix[0] <= bytes[previousStart + shared])
             {
                 throw new InvalidDataException("zxcvbn words are not sorted.");
             }
 
-            int start = bytes.Count;
+            var start = bytes.Count;
             bytes.AddRange(bytes.AsSpan(previousStart, shared));
             bytes.AddRange(suffix);
             ValidateEncoding(bytes.AsSpan(start, shared + suffixLength));
@@ -182,11 +182,11 @@ internal static class ZxcvbnDataFormat
         }
 
         reader.EnsureAvailable((ulong)hitCount * (sizeof(ushort) + sizeof(int)));
-        int previousDictionary = -1;
-        for (int h = 0; h < hitCount; h++)
+        var previousDictionary = -1;
+        for (var h = 0; h < hitCount; h++)
         {
             int dictionary = reader.ReadUInt16();
-            int rank = reader.ReadInt32();
+            var rank = reader.ReadInt32();
             if (dictionary <= previousDictionary || dictionary >= dictionaryCount || rank <= 0)
             {
                 throw new InvalidDataException("Invalid zxcvbn dictionary entry.");
@@ -200,7 +200,7 @@ internal static class ZxcvbnDataFormat
 
     private static void ValidateEncoding(ReadOnlySpan<byte> word)
     {
-        int position = 0;
+        var position = 0;
         while (position < word.Length)
         {
             if (!WordIndex.TryDecode(word, ref position, out _))
@@ -215,9 +215,9 @@ internal static class ZxcvbnDataFormat
         int graphCount = reader.ReadByte();
         var graphs = new RawGraph[graphCount];
         var graphNames = new HashSet<string>(StringComparer.Ordinal);
-        for (int g = 0; g < graphCount; g++)
+        for (var g = 0; g < graphCount; g++)
         {
-            string name = reader.ReadShortAscii();
+            var name = reader.ReadShortAscii();
             if (!graphNames.Add(name))
             {
                 throw new InvalidDataException("Duplicate zxcvbn graph name.");
@@ -228,16 +228,16 @@ internal static class ZxcvbnDataFormat
             reader.EnsureAvailable((ulong)keyCount * (ulong)(sizeof(ushort) + slotCount));
             var keys = new RawGraphKey[keyCount];
             var seenKeys = new HashSet<char>();
-            for (int k = 0; k < keyCount; k++)
+            for (var k = 0; k < keyCount; k++)
             {
-                char key = (char)reader.ReadUInt16();
+                var key = (char)reader.ReadUInt16();
                 if (!seenKeys.Add(key))
                 {
                     throw new InvalidDataException("Duplicate zxcvbn graph key.");
                 }
 
                 var neighbors = new string?[slotCount];
-                for (int s = 0; s < slotCount; s++)
+                for (var s = 0; s < slotCount; s++)
                 {
                     neighbors[s] = ReadNeighbor(ref reader);
                 }
@@ -253,7 +253,7 @@ internal static class ZxcvbnDataFormat
 
     private static string? ReadNeighbor(ref SpanReader reader)
     {
-        byte length = reader.ReadByte();
+        var length = reader.ReadByte();
         if (length == NullNeighbor)
         {
             return null;
@@ -265,7 +265,7 @@ internal static class ZxcvbnDataFormat
         }
 
         Span<char> chars = stackalloc char[length];
-        for (int k = 0; k < length; k++)
+        for (var k = 0; k < length; k++)
         {
             chars[k] = (char)reader.ReadUInt16();
         }

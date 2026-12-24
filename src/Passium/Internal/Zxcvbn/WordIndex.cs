@@ -31,8 +31,8 @@ internal sealed class WordIndex
         _hitDictionary = hitDictionary;
         _hitRank = hitRank;
         _firstByteStart = new int[FirstByteTableLength];
-        int word = 0;
-        for (int value = 0; value < FirstByteTableLength; value++)
+        var word = 0;
+        for (var value = 0; value < FirstByteTableLength; value++)
         {
             while (word < Count && _bytes[_wordStart[word]] < value)
             {
@@ -73,7 +73,7 @@ internal sealed class WordIndex
     public static bool TryDecode(ReadOnlySpan<byte> bytes, ref int position, out char c)
     {
         c = '\0';
-        byte lead = bytes[position];
+        var lead = bytes[position];
         if (lead < 0x80)
         {
             c = (char)lead;
@@ -88,7 +88,7 @@ internal sealed class WordIndex
                 return false;
             }
 
-            int value = ((lead & 0x3F) << 7) | bytes[position + 1];
+            var value = ((lead & 0x3F) << 7) | bytes[position + 1];
             if (value < 0x80)
             {
                 return false;
@@ -104,7 +104,7 @@ internal sealed class WordIndex
             return false;
         }
 
-        int unit = ((lead & 0x03) << 14) | (bytes[position + 1] << 7) | bytes[position + 2];
+        var unit = ((lead & 0x03) << 14) | (bytes[position + 1] << 7) | bytes[position + 2];
         if (unit < 0x2000)
         {
             return false;
@@ -124,18 +124,18 @@ internal sealed class WordIndex
         }
 
         var hitsByWord = new Dictionary<string, List<(ushort Dictionary, int Rank)>>(StringComparer.Ordinal);
-        for (int d = 0; d < lists.Count; d++)
+        for (var d = 0; d < lists.Count; d++)
         {
-            IReadOnlyList<string> words = lists[d];
-            for (int r = 0; r < words.Count; r++)
+            var words = lists[d];
+            for (var r = 0; r < words.Count; r++)
             {
-                string word = words[r];
+                var word = words[r];
                 if (word.Length == 0)
                 {
                     continue;
                 }
 
-                if (!hitsByWord.TryGetValue(word, out List<(ushort Dictionary, int Rank)>? hits))
+                if (!hitsByWord.TryGetValue(word, out var hits))
                 {
                     hits = new List<(ushort Dictionary, int Rank)>(1);
                     hitsByWord.Add(word, hits);
@@ -155,16 +155,16 @@ internal sealed class WordIndex
         string[] sorted = [.. hitsByWord.Keys];
         Array.Sort(sorted, StringComparer.Ordinal);
         var bytes = new List<byte>(sorted.Length * 8);
-        int[] wordStart = new int[sorted.Length + 1];
-        int[] hitStart = new int[sorted.Length + 1];
+        var wordStart = new int[sorted.Length + 1];
+        var hitStart = new int[sorted.Length + 1];
         var hitDictionary = new List<ushort>(sorted.Length);
         var hitRank = new List<int>(sorted.Length);
         Span<byte> encoded = stackalloc byte[3];
-        for (int w = 0; w < sorted.Length; w++)
+        for (var w = 0; w < sorted.Length; w++)
         {
             wordStart[w] = bytes.Count;
             hitStart[w] = hitRank.Count;
-            foreach (char c in sorted[w])
+            foreach (var c in sorted[w])
             {
                 bytes.AddRange(encoded[..Encode(c, encoded)]);
             }
@@ -174,7 +174,7 @@ internal sealed class WordIndex
                 throw new ArgumentException("A dictionary word is too long.", nameof(lists));
             }
 
-            foreach ((ushort dictionary, int rank) in hitsByWord[sorted[w]])
+            foreach (var (dictionary, rank) in hitsByWord[sorted[w]])
             {
                 hitDictionary.Add(dictionary);
                 hitRank.Add(rank);
@@ -198,10 +198,10 @@ internal sealed class WordIndex
 
     public string GetWord(int word)
     {
-        ReadOnlySpan<byte> encoded = GetEncodedWord(word);
+        var encoded = GetEncodedWord(word);
         Span<char> chars = stackalloc char[encoded.Length];
-        int length = 0;
-        int position = 0;
+        var length = 0;
+        var position = 0;
         while (position < encoded.Length)
         {
             _ = TryDecode(encoded, ref position, out chars[length]);
@@ -213,12 +213,12 @@ internal sealed class WordIndex
 
     public bool EqualsWord(int word, ReadOnlySpan<char> text)
     {
-        ReadOnlySpan<byte> encoded = GetEncodedWord(word);
+        var encoded = GetEncodedWord(word);
         Span<byte> unit = stackalloc byte[3];
-        int position = 0;
-        foreach (char c in text)
+        var position = 0;
+        foreach (var c in text)
         {
-            int length = Encode(c, unit);
+            var length = Encode(c, unit);
             if (position + length > encoded.Length || !encoded.Slice(position, length).SequenceEqual(unit[..length]))
             {
                 return false;
@@ -232,8 +232,8 @@ internal sealed class WordIndex
 
     public int Find(ReadOnlySpan<char> word)
     {
-        WordRange range = All;
-        foreach (char c in word)
+        var range = All;
+        foreach (var c in word)
         {
             if (!Narrow(ref range, c))
             {
@@ -247,10 +247,10 @@ internal sealed class WordIndex
     public bool Narrow(ref WordRange range, char c)
     {
         Span<byte> encoded = stackalloc byte[3];
-        int length = Encode(c, encoded);
-        for (int k = 0; k < length && range.Lo < range.Hi; k++)
+        var length = Encode(c, encoded);
+        for (var k = 0; k < length && range.Lo < range.Hi; k++)
         {
-            int depth = range.ByteDepth + k;
+            var depth = range.ByteDepth + k;
             int value = encoded[k];
             if (depth == 0 && range.Lo == 0 && range.Hi == Count)
             {
@@ -259,7 +259,7 @@ internal sealed class WordIndex
             }
             else
             {
-                int first = FindFirst(range.Lo, range.Hi, depth, value);
+                var first = FindFirst(range.Lo, range.Hi, depth, value);
                 range.Hi = FindFirst(first, range.Hi, depth, value + 1);
                 range.Lo = first;
             }
@@ -274,13 +274,13 @@ internal sealed class WordIndex
 
     private int FindFirst(int start, int end, int depth, int value)
     {
-        int low = start;
-        int high = end;
+        var low = start;
+        var high = end;
         while (low < high)
         {
-            int middle = (low + high) >>> 1;
-            int offset = _wordStart[middle] + depth;
-            int current = offset < _wordStart[middle + 1] ? _bytes[offset] : -1;
+            var middle = (low + high) >>> 1;
+            var offset = _wordStart[middle] + depth;
+            var current = offset < _wordStart[middle + 1] ? _bytes[offset] : -1;
             if (current < value)
             {
                 low = middle + 1;

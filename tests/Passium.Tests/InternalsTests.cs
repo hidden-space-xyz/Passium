@@ -15,7 +15,7 @@ public sealed class InternalsTests
     {
         using var buffer = new SensitiveBuffer<char>(8);
         "secret!!".AsSpan().CopyTo(buffer.Span);
-        Memory<char> alias = buffer.Memory;
+        var alias = buffer.Memory;
         buffer.Dispose();
         Assert.All(alias.ToArray(), c => Assert.Equal('\0', c));
         Assert.Throws<ObjectDisposedException>(() => buffer.Span.Length);
@@ -68,7 +68,7 @@ public sealed class InternalsTests
 
     private static void AssertFolds(string source, string expected)
     {
-        using SensitiveBuffer<char>? folded = LatinFolding.Fold(source);
+        using var folded = LatinFolding.Fold(source);
         Assert.NotNull(folded);
         Assert.Equal(expected, folded.Span.ToString());
     }

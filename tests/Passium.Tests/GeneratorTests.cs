@@ -20,7 +20,7 @@ public sealed class GeneratorTests
     [InlineData(PasswordToolkit.MaxLength)]
     internal void GeneratesTheRequestedLength(int length)
     {
-        using SecurePassword password = PasswordToolkit.Generate(length);
+        using var password = PasswordToolkit.Generate(length);
 
         Assert.Equal(length, password.Length);
         Assert.Equal(length, password.AsSpan().Length);
@@ -30,13 +30,13 @@ public sealed class GeneratorTests
     [Fact]
     internal void EverySelectionUsesOnlyAndAllOfItsSets()
     {
-        foreach (CharacterSets sets in EverySelection)
+        foreach (var sets in EverySelection)
         {
-            for (int attempt = 0; attempt < 20; attempt++)
+            for (var attempt = 0; attempt < 20; attempt++)
             {
-                using SecurePassword password = PasswordToolkit.Generate(PasswordToolkit.MinGeneratedLength, sets);
-                string allowed = Alphabet(sets);
-                foreach (char c in password.AsSpan())
+                using var password = PasswordToolkit.Generate(PasswordToolkit.MinGeneratedLength, sets);
+                var allowed = Alphabet(sets);
+                foreach (var c in password.AsSpan())
                 {
                     Assert.Contains(c, allowed);
                 }
@@ -53,7 +53,7 @@ public sealed class GeneratorTests
         Assert.Equal(26, PasswordGenerator.UppercaseCharacters.Distinct().Count());
         Assert.Equal(10, PasswordGenerator.DigitCharacters.Distinct().Count());
         Assert.Equal(32, PasswordGenerator.SymbolCharacters.Distinct().Count());
-        string all = Alphabet(CharacterSets.All);
+        var all = Alphabet(CharacterSets.All);
         Assert.Equal(94, all.Length);
         Assert.Equal(Enumerable.Range('!', 94).Select(c => (char)c).Order(), all.Order());
     }
@@ -62,13 +62,13 @@ public sealed class GeneratorTests
     internal void CharactersAreDrawnUniformly()
     {
         const int Samples = 94 * 2000;
-        string alphabet = Alphabet(CharacterSets.All);
-        char[] output = new char[Samples];
-        byte[] random = new byte[256];
+        var alphabet = Alphabet(CharacterSets.All);
+        var output = new char[Samples];
+        var random = new byte[256];
         PasswordGenerator.Fill(output, alphabet, random);
 
-        double expected = (double)Samples / alphabet.Length;
-        double chiSquare = output
+        var expected = (double)Samples / alphabet.Length;
+        var chiSquare = output
             .GroupBy(c => c)
             .Sum(group => Math.Pow(group.Count() - expected, 2) / expected);
         Assert.Equal(alphabet.Length, output.Distinct().Count());
@@ -79,9 +79,9 @@ public sealed class GeneratorTests
     internal void GeneratedPasswordsAreUniqueAndStrong()
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        for (int k = 0; k < 200; k++)
+        for (var k = 0; k < 200; k++)
         {
-            using SecurePassword password = PasswordToolkit.Generate(16);
+            using var password = PasswordToolkit.Generate(16);
             Assert.True(seen.Add(new string(password.AsSpan())));
             Assert.Equal(PasswordStrength.VeryStrong, PasswordToolkit.MeasureStrength(password.AsSpan()).Strength);
         }
@@ -94,7 +94,7 @@ public sealed class GeneratorTests
     [InlineData(PasswordToolkit.MaxLength + 1)]
     internal void LengthsOutsideTheLimitsAreRejected(int length)
     {
-        ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() => PasswordToolkit.Generate(length));
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => PasswordToolkit.Generate(length));
         Assert.Equal("length", exception.ParamName);
     }
 
@@ -104,16 +104,16 @@ public sealed class GeneratorTests
     [InlineData(CharacterSets.All | (CharacterSets)32)]
     internal void EmptyOrUndefinedCharacterSetsAreRejected(CharacterSets sets)
     {
-        ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() => PasswordToolkit.Generate(16, sets));
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => PasswordToolkit.Generate(16, sets));
         Assert.Equal("characterSets", exception.ParamName);
     }
 
     [Fact]
     internal void DisposingZeroesThePassword()
     {
-        using SecurePassword password = PasswordToolkit.Generate(32);
-        ReadOnlySpan<char> view = password.AsSpan();
-        char[] alias = view.ToArray();
+        using var password = PasswordToolkit.Generate(32);
+        var view = password.AsSpan();
+        var alias = view.ToArray();
         Assert.DoesNotContain('\0', alias);
 
         password.Dispose();
@@ -127,7 +127,7 @@ public sealed class GeneratorTests
     [Fact]
     internal void ToStringNeverRevealsThePassword()
     {
-        using SecurePassword password = PasswordToolkit.Generate(32);
+        using var password = PasswordToolkit.Generate(32);
 
         Assert.Equal(typeof(SecurePassword).FullName, password.ToString());
     }
@@ -135,7 +135,7 @@ public sealed class GeneratorTests
     [Fact]
     internal void UndisposedPasswordsAreZeroedWhenFinalized()
     {
-        WeakReference reference = GenerateAndForget(out char[] snapshot, out Func<char[]> read);
+        var reference = GenerateAndForget(out var snapshot, out var read);
         Assert.DoesNotContain('\0', snapshot);
 
         GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
@@ -149,16 +149,16 @@ public sealed class GeneratorTests
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference GenerateAndForget(out char[] snapshot, out Func<char[]> read)
     {
-        SecurePassword password = PasswordToolkit.Generate(24);
+        var password = PasswordToolkit.Generate(24);
         snapshot = password.AsSpan().ToArray();
-        Memory<char> memory = PinnedMemory(password);
+        var memory = PinnedMemory(password);
         read = () => memory.ToArray();
         return new WeakReference(password);
     }
 
     private static Memory<char> PinnedMemory(SecurePassword password)
     {
-        FieldInfo field = typeof(SecurePassword).GetField("_buffer", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        var field = typeof(SecurePassword).GetField("_buffer", BindingFlags.NonPublic | BindingFlags.Instance)!;
         return ((SensitiveBuffer<char>)field.GetValue(password)!).Memory;
     }
 

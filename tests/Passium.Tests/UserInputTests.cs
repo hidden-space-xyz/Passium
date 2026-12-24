@@ -14,8 +14,8 @@ public sealed class UserInputTests
     [Fact]
     internal void PasswordsBuiltFromUserInputsAreWeaker()
     {
-        PasswordStrengthResult alone = Measure("zorbaxian1985!");
-        PasswordStrengthResult withInputs = Measure("zorbaxian1985!", Name, "zorbaxian@example.com");
+        var alone = Measure("zorbaxian1985!");
+        var withInputs = Measure("zorbaxian1985!", Name, "zorbaxian@example.com");
 
         Assert.True(withInputs.EntropyBits < alone.EntropyBits - 10, $"{alone.EntropyBits} vs {withInputs.EntropyBits}");
     }
@@ -34,8 +34,8 @@ public sealed class UserInputTests
     [InlineData("zorbaxian", "ящкифчшфт")]
     internal void UserInputsGoThroughEveryMeasuredForm(string password, string userInput)
     {
-        PasswordStrengthResult alone = Measure(password);
-        PasswordStrengthResult withInput = Measure(password, userInput);
+        var alone = Measure(password);
+        var withInput = Measure(password, userInput);
 
         Assert.Equal(PasswordStrength.VeryWeak, withInput.Strength);
         Assert.True(withInput.EntropyBits < alone.EntropyBits, $"{alone.EntropyBits} vs {withInput.EntropyBits}");
@@ -44,7 +44,7 @@ public sealed class UserInputTests
     [Fact]
     internal void EmptyAndRepeatedUserInputsAreAccepted()
     {
-        PasswordStrengthResult result = Measure("zorbaxian", string.Empty, Name, "x", Name);
+        var result = Measure("zorbaxian", string.Empty, Name, "x", Name);
 
         Assert.Equal(PasswordStrength.VeryWeak, result.Strength);
     }
@@ -68,19 +68,19 @@ public sealed class UserInputTests
     {
         string[] inputs = [.. Enumerable.Repeat(Name, PasswordToolkit.MaxUserInputs + 1)];
 
-        ArgumentException exception = Assert.Throws<ArgumentException>(() => Measure("password", inputs));
+        var exception = Assert.Throws<ArgumentException>(() => Measure("password", inputs));
         Assert.Equal("userInputs", exception.ParamName);
     }
 
     [Fact]
     internal void InvalidUserInputsAreRejectedWithoutEchoingThem()
     {
-        string secret = "Zorbaxian-secret-" + new string('x', PasswordToolkit.MaxLength);
-        string malformed = "Zorbaxian" + (char)0xD800;
+        var secret = "Zorbaxian-secret-" + new string('x', PasswordToolkit.MaxLength);
+        var malformed = "Zorbaxian" + (char)0xD800;
 
-        foreach (string?[] inputs in new[] { new[] { secret }, new[] { malformed }, new string?[] { Name, null } })
+        foreach (var inputs in new[] { new[] { secret }, new[] { malformed }, new string?[] { Name, null } })
         {
-            ArgumentException exception = Assert.Throws<ArgumentException>(() => Measure("password", inputs!));
+            var exception = Assert.Throws<ArgumentException>(() => Measure("password", inputs!));
             Assert.Equal("userInputs", exception.ParamName);
             Assert.DoesNotContain("Zorbaxian", exception.Message, StringComparison.Ordinal);
         }
@@ -89,7 +89,7 @@ public sealed class UserInputTests
     [Fact]
     internal void UserInputIndexIsZeroedWhenDisposed()
     {
-        using UserInputIndex index = UserInputIndex.Create("Zorbaxian", [9]);
+        using var index = UserInputIndex.Create("Zorbaxian", [9]);
         Assert.Equal("zorbaxian", index.Words.GetWord(0));
 
         index.Dispose();

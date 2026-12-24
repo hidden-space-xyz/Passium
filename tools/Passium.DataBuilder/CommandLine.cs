@@ -12,7 +12,7 @@ internal static class CommandLine
 
         try
         {
-            Dictionary<string, List<string>> options = ParseOptions(args.AsSpan(1));
+            var options = ParseOptions(args.AsSpan(1));
             switch (args[0])
             {
                 case "zxcvbn":
@@ -36,16 +36,16 @@ internal static class CommandLine
     private static Dictionary<string, List<string>> ParseOptions(ReadOnlySpan<string> args)
     {
         var options = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        for (int k = 0; k < args.Length; k++)
+        for (var k = 0; k < args.Length; k++)
         {
-            string arg = args[k];
+            var arg = args[k];
             if (!arg.StartsWith("--", StringComparison.Ordinal) || k + 1 >= args.Length)
             {
                 throw new ArgumentException($"Invalid argument '{arg}'.");
             }
 
-            string name = arg[2..];
-            if (!options.TryGetValue(name, out List<string>? values))
+            var name = arg[2..];
+            if (!options.TryGetValue(name, out var values))
             {
                 values = [];
                 options.Add(name, values);
@@ -58,7 +58,7 @@ internal static class CommandLine
     }
 
     private static string Required(Dictionary<string, List<string>> options, string name) =>
-        options.TryGetValue(name, out List<string>? values) && values.Count == 1
+        options.TryGetValue(name, out var values) && values.Count == 1
             ? values[0]
             : throw new ArgumentException($"Expected exactly one --{name} option.");
 

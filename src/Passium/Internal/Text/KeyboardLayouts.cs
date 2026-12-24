@@ -20,7 +20,7 @@ internal static class KeyboardLayouts
 
     public static bool ContainsMappableCharacters(ReadOnlySpan<char> text)
     {
-        foreach (char c in text)
+        foreach (var c in text)
         {
             if (Map.ContainsKey(c))
             {
@@ -33,9 +33,9 @@ internal static class KeyboardLayouts
 
     public static void MapToQwerty(ReadOnlySpan<char> source, Span<char> destination)
     {
-        for (int k = 0; k < source.Length; k++)
+        for (var k = 0; k < source.Length; k++)
         {
-            destination[k] = Map.TryGetValue(source[k], out char mapped) ? mapped : source[k];
+            destination[k] = Map.TryGetValue(source[k], out var mapped) ? mapped : source[k];
         }
     }
 
@@ -47,7 +47,7 @@ internal static class KeyboardLayouts
         }
 
         var map = new Dictionary<char, char>(NonLatinKeys.Length);
-        for (int k = 0; k < NonLatinKeys.Length; k++)
+        for (var k = 0; k < NonLatinKeys.Length; k++)
         {
             map.Add(NonLatinKeys[k], QwertyKeys[k]);
         }

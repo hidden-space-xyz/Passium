@@ -12,13 +12,13 @@ internal static class JsText
 
     public static void ToLowerSameLength(ReadOnlySpan<char> source, Span<char> destination)
     {
-        int k = 0;
+        var k = 0;
         while (k < source.Length)
         {
             if (IsPairAt(source, k))
             {
                 var rune = new Rune(source[k], source[k + 1]);
-                Rune lower = Rune.ToLowerInvariant(rune);
+                var lower = Rune.ToLowerInvariant(rune);
                 if (lower.Utf16SequenceLength == 2)
                 {
                     _ = lower.EncodeToUtf16(destination[k..]);
@@ -56,11 +56,11 @@ internal static class JsText
 
     private static bool IsCasedBefore(ReadOnlySpan<char> text, int end)
     {
-        int k = end;
+        var k = end;
         while (k > 0)
         {
             k -= k >= 2 && IsPairAt(text, k - 2) ? 2 : 1;
-            int codePoint = CodePointAt(text, k);
+            var codePoint = CodePointAt(text, k);
             if (!IsCaseIgnorable(codePoint))
             {
                 return IsCased(codePoint);
@@ -72,9 +72,9 @@ internal static class JsText
 
     private static bool IsCasedAfter(ReadOnlySpan<char> text, int start)
     {
-        for (int k = start; k < text.Length; k += CodePointLength(text, k))
+        for (var k = start; k < text.Length; k += CodePointLength(text, k))
         {
-            int codePoint = CodePointAt(text, k);
+            var codePoint = CodePointAt(text, k);
             if (!IsCaseIgnorable(codePoint))
             {
                 return IsCased(codePoint);
@@ -89,8 +89,8 @@ internal static class JsText
 
     public static int FullLowerLength(ReadOnlySpan<char> source)
     {
-        int length = source.Length;
-        foreach (char c in source)
+        var length = source.Length;
+        foreach (var c in source)
         {
             if (c == CapitalIWithDot)
             {
@@ -104,14 +104,14 @@ internal static class JsText
     public static int ToLowerFull(ReadOnlySpan<char> source, Span<char> destination)
     {
         ToLowerSameLength(source, destination);
-        int extra = FullLowerLength(source) - source.Length;
+        var extra = FullLowerLength(source) - source.Length;
         if (extra == 0)
         {
             return source.Length;
         }
 
-        int write = source.Length + extra - 1;
-        for (int read = source.Length - 1; read >= 0; read--)
+        var write = source.Length + extra - 1;
+        for (var read = source.Length - 1; read >= 0; read--)
         {
             if (source[read] == CapitalIWithDot)
             {
@@ -129,8 +129,8 @@ internal static class JsText
 
     public static int CountCodePoints(ReadOnlySpan<char> text)
     {
-        int count = text.Length;
-        for (int k = 0; k + 1 < text.Length; k++)
+        var count = text.Length;
+        for (var k = 0; k + 1 < text.Length; k++)
         {
             if (char.IsHighSurrogate(text[k]) && char.IsLowSurrogate(text[k + 1]))
             {
@@ -157,7 +157,7 @@ internal static class JsText
             return false;
         }
 
-        char c = text[0];
+        var c = text[0];
         if (char.IsSurrogate(c) || HasMultiCharacterUppercase(c))
         {
             return false;

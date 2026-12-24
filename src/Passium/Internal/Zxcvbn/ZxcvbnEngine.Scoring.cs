@@ -13,13 +13,13 @@ internal sealed partial class ZxcvbnEngine
 
     internal static double BruteforceGuesses(int characters)
     {
-        double guesses = Math.Pow(BruteforceCardinality, characters);
+        var guesses = Math.Pow(BruteforceCardinality, characters);
         if (double.IsPositiveInfinity(guesses))
         {
             guesses = double.MaxValue;
         }
 
-        double minimum = characters == 1 ? MinSubmatchGuessesSingleChar + 1 : MinSubmatchGuessesMultiChar + 1;
+        var minimum = characters == 1 ? MinSubmatchGuessesSingleChar + 1 : MinSubmatchGuessesMultiChar + 1;
         return Math.Max(guesses, minimum);
     }
 
@@ -30,14 +30,14 @@ internal sealed partial class ZxcvbnEngine
             return match.Guesses;
         }
 
-        ReadOnlySpan<char> token = password.Slice(match.I, match.Length);
+        var token = password.Slice(match.I, match.Length);
         double minGuesses = 1;
         if (token.Length < password.Length)
         {
             minGuesses = token.Length <= 2 && JsText.CountCodePoints(token) == 1 ? MinSubmatchGuessesSingleChar : MinSubmatchGuessesMultiChar;
         }
 
-        double guesses = match.Pattern switch
+        var guesses = match.Pattern switch
         {
             ZxcvbnPattern.Bruteforce => BruteforceGuesses(JsText.CountCodePoints(token)),
             ZxcvbnPattern.Dictionary => DictionaryGuesses(match, token),
@@ -78,20 +78,20 @@ internal sealed partial class ZxcvbnEngine
 
     internal static double UppercaseVariations(ReadOnlySpan<char> word)
     {
-        int count = 0;
-        int upper = 0;
-        int lower = 0;
-        bool changes = false;
-        bool firstUpper = false;
-        bool lastUpper = false;
-        foreach (char c in word)
+        var count = 0;
+        var upper = 0;
+        var lower = 0;
+        var changes = false;
+        var firstUpper = false;
+        var lastUpper = false;
+        foreach (var c in word)
         {
             if (!IsCaseLetter(c))
             {
                 continue;
             }
 
-            bool isUpper = IsCaseUpper(c);
+            var isUpper = IsCaseUpper(c);
             if (count == 0)
             {
                 firstUpper = isUpper;
@@ -109,16 +109,16 @@ internal sealed partial class ZxcvbnEngine
             return 1;
         }
 
-        bool startUpper = count >= 2 && upper == 1 && firstUpper;
-        bool endUpper = count >= 2 && upper == 1 && lastUpper;
-        bool allUpper = lower == 0;
+        var startUpper = count >= 2 && upper == 1 && firstUpper;
+        var endUpper = count >= 2 && upper == 1 && lastUpper;
+        var allUpper = lower == 0;
         if (startUpper || endUpper || allUpper)
         {
             return 2;
         }
 
         double variations = 0;
-        for (int i = 1; i <= Math.Min(upper, lower); i++)
+        for (var i = 1; i <= Math.Min(upper, lower); i++)
         {
             variations += ZxcvbnMath.NCk(upper + lower, i);
         }
@@ -134,24 +134,24 @@ internal sealed partial class ZxcvbnEngine
         }
 
         using var buffer = new SensitiveBuffer<char>(JsText.FullLowerLength(token));
-        int length = JsText.ToLowerFull(token, buffer.Span);
+        var length = JsText.ToLowerFull(token, buffer.Span);
         ReadOnlySpan<char> lower = buffer.Span[..length];
         double variations = 1;
         Span<char> letter = stackalloc char[1];
-        foreach (L33tSubstitution substitution in match.Substitutions)
+        foreach (var substitution in match.Substitutions)
         {
             letter[0] = substitution.Letter;
-            int subbed = CountOccurrences(lower, substitution.Substitution);
-            int unsubbed = CountOccurrences(lower, letter);
+            var subbed = CountOccurrences(lower, substitution.Substitution);
+            var unsubbed = CountOccurrences(lower, letter);
             if (subbed == 0 || unsubbed == 0)
             {
                 variations *= 2;
             }
             else
             {
-                int p = Math.Min(unsubbed, subbed);
+                var p = Math.Min(unsubbed, subbed);
                 double possibilities = 0;
-                for (int i = 1; i <= p; i++)
+                for (var i = 1; i <= p; i++)
                 {
                     possibilities += ZxcvbnMath.NCk(unsubbed + subbed, i);
                 }
@@ -165,13 +165,13 @@ internal sealed partial class ZxcvbnEngine
 
     private static int CountOccurrences(ReadOnlySpan<char> text, ReadOnlySpan<char> value)
     {
-        int count = 0;
-        int position = text.IndexOf(value, StringComparison.Ordinal);
+        var count = 0;
+        var position = text.IndexOf(value, StringComparison.Ordinal);
         while (position >= 0)
         {
             count++;
-            int next = position + value.Length;
-            int found = text[next..].IndexOf(value, StringComparison.Ordinal);
+            var next = position + value.Length;
+            var found = text[next..].IndexOf(value, StringComparison.Ordinal);
             position = found < 0 ? -1 : next + found;
         }
 
@@ -180,16 +180,16 @@ internal sealed partial class ZxcvbnEngine
 
     private double SpatialGuesses(ZxcvbnMatch match, ReadOnlySpan<char> token)
     {
-        AdjacencyGraph graph = _data.Graphs[match.GraphIndex];
+        var graph = _data.Graphs[match.GraphIndex];
         double s = graph.StartingPositions;
-        double d = graph.AverageDegree;
+        var d = graph.AverageDegree;
         double guesses = 0;
-        int length = token.Length;
-        int t = match.Turns;
-        for (int i = 2; i <= length; i++)
+        var length = token.Length;
+        var t = match.Turns;
+        for (var i = 2; i <= length; i++)
         {
-            int possibleTurns = Math.Min(t, i - 1);
-            for (int j = 1; j <= possibleTurns; j++)
+            var possibleTurns = Math.Min(t, i - 1);
+            for (var j = 1; j <= possibleTurns; j++)
             {
                 guesses += ZxcvbnMath.NCk(i - 1, j - 1) * s * Math.Pow(d, j);
             }
@@ -197,8 +197,8 @@ internal sealed partial class ZxcvbnEngine
 
         if (match.ShiftedCount > 0)
         {
-            int shifted = match.ShiftedCount;
-            int unshifted = length - shifted;
+            var shifted = match.ShiftedCount;
+            var unshifted = length - shifted;
             if (unshifted == 0)
             {
                 guesses *= 2;
@@ -206,7 +206,7 @@ internal sealed partial class ZxcvbnEngine
             else
             {
                 double shiftedVariations = 0;
-                for (int i = 1; i <= Math.Min(shifted, unshifted); i++)
+                for (var i = 1; i <= Math.Min(shifted, unshifted); i++)
                 {
                     shiftedVariations += ZxcvbnMath.NCk(shifted + unshifted, i);
                 }
@@ -220,7 +220,7 @@ internal sealed partial class ZxcvbnEngine
 
     private static double SequenceGuesses(ZxcvbnMatch match, ReadOnlySpan<char> token)
     {
-        char first = token[0];
+        var first = token[0];
         double baseGuesses;
         if (first is 'a' or 'A' or 'z' or 'Z' or '0' or '1' or '9')
         {
@@ -246,7 +246,7 @@ internal sealed partial class ZxcvbnEngine
     private static double DateGuesses(ZxcvbnMatch match, int referenceYear)
     {
         double yearSpace = Math.Max(Math.Abs(match.Year - referenceYear), MinYearSpace);
-        double guesses = yearSpace * 365;
+        var guesses = yearSpace * 365;
         if (match.Separator != '\0')
         {
             guesses *= 4;
@@ -257,9 +257,9 @@ internal sealed partial class ZxcvbnEngine
 
     private static double WordSequenceGuesses(ZxcvbnMatch match, ReadOnlySpan<char> password)
     {
-        int wordCount = match.Components.Count;
-        double baseGuesses = ZxcvbnMath.Factorial(wordCount);
-        double lengthPenalty = Math.Pow(2, wordCount - 2);
+        var wordCount = match.Components.Count;
+        var baseGuesses = ZxcvbnMath.Factorial(wordCount);
+        var lengthPenalty = Math.Pow(2, wordCount - 2);
         return baseGuesses * lengthPenalty * SeparatorVariations(match.Gaps, password);
     }
 
@@ -271,11 +271,11 @@ internal sealed partial class ZxcvbnEngine
             return 1;
         }
 
-        double placements = nonEmpty.Count == gaps.Count ? 1 : Math.Pow(2, gaps.Count);
-        ReadOnlySpan<char> first = Slice(password, nonEmpty[0]);
-        bool sameGaps = true;
-        bool sameCharacter = true;
-        foreach (WordSequenceGap gap in nonEmpty)
+        var placements = nonEmpty.Count == gaps.Count ? 1 : Math.Pow(2, gaps.Count);
+        var first = Slice(password, nonEmpty[0]);
+        var sameGaps = true;
+        var sameCharacter = true;
+        foreach (var gap in nonEmpty)
         {
             sameGaps &= Slice(password, gap).SequenceEqual(first);
             sameCharacter &= !Slice(password, gap).ContainsAnyExcept(first[0]);
@@ -289,7 +289,7 @@ internal sealed partial class ZxcvbnEngine
         if (sameCharacter)
         {
             double product = 1;
-            foreach (WordSequenceGap gap in nonEmpty)
+            foreach (var gap in nonEmpty)
             {
                 product *= gap.Length;
             }
@@ -298,7 +298,7 @@ internal sealed partial class ZxcvbnEngine
         }
 
         double variations = 1;
-        foreach (WordSequenceGap gap in nonEmpty)
+        foreach (var gap in nonEmpty)
         {
             variations *= GapVariations(Slice(password, gap));
         }
@@ -312,8 +312,8 @@ internal sealed partial class ZxcvbnEngine
 
     private static double GapVariations(ReadOnlySpan<char> gap)
     {
-        bool single = true;
-        foreach (char c in gap)
+        var single = true;
+        foreach (var c in gap)
         {
             single &= c == gap[0];
         }

@@ -41,14 +41,14 @@ internal sealed partial class ZxcvbnEngine
 
     private void ReverseDictionaryMatch(ReadOnlySpan<char> lower, AnalysisContext context, List<ZxcvbnMatch> output)
     {
-        int n = lower.Length;
+        var n = lower.Length;
         using var buffer = new SensitiveBuffer<char>(n);
-        Span<char> reversed = buffer.Span;
-        int write = 0;
-        int read = n;
+        var reversed = buffer.Span;
+        var write = 0;
+        var read = n;
         while (read > 0)
         {
-            int length = read >= 2 && char.IsLowSurrogate(lower[read - 1]) && char.IsHighSurrogate(lower[read - 2]) ? 2 : 1;
+            var length = read >= 2 && char.IsLowSurrogate(lower[read - 1]) && char.IsHighSurrogate(lower[read - 2]) ? 2 : 1;
             read -= length;
             lower.Slice(read, length).CopyTo(reversed[write..]);
             write += length;
@@ -59,14 +59,14 @@ internal sealed partial class ZxcvbnEngine
 
     private void CollectDictionaryMatches(ReadOnlySpan<char> lower, AnalysisContext context, bool reversed, List<ZxcvbnMatch> output)
     {
-        WordIndex words = _data.Words;
-        WordIndex? userInputs = context.UserInputs?.Words;
-        int n = lower.Length;
-        for (int i = 0; i < n; i++)
+        var words = _data.Words;
+        var userInputs = context.UserInputs?.Words;
+        var n = lower.Length;
+        for (var i = 0; i < n; i++)
         {
-            WordRange range = words.All;
-            WordRange userRange = userInputs?.All ?? default;
-            for (int j = i; j < n; j++)
+            var range = words.All;
+            var userRange = userInputs?.All ?? default;
+            for (var j = i; j < n; j++)
             {
                 if (!range.IsEmpty)
                 {
@@ -83,8 +83,8 @@ internal sealed partial class ZxcvbnEngine
                     break;
                 }
 
-                int word = words.ExactWord(range);
-                int userWord = userInputs?.ExactWord(userRange) ?? -1;
+                var word = words.ExactWord(range);
+                var userWord = userInputs?.ExactWord(userRange) ?? -1;
                 if (word >= 0 || userWord >= 0)
                 {
                     AddDictionaryHits(word, userWord, context, reversed ? n - 1 - j : i, reversed ? n - 1 - i : j, reversed, null, output);
@@ -105,9 +105,9 @@ internal sealed partial class ZxcvbnEngine
     {
         if (word >= 0)
         {
-            WordIndex words = _data.Words;
-            int end = words.GetHitEnd(word);
-            for (int hit = words.GetHitStart(word); hit < end; hit++)
+            var words = _data.Words;
+            var end = words.GetHitEnd(word);
+            for (var hit = words.GetHitStart(word); hit < end; hit++)
             {
                 AddHit(words.GetHitDictionary(hit), words.GetHitRank(hit));
             }
@@ -115,7 +115,7 @@ internal sealed partial class ZxcvbnEngine
 
         if (userWord >= 0)
         {
-            WordIndex userInputs = context.UserInputs!.Words;
+            var userInputs = context.UserInputs!.Words;
             AddHit(_data.UserInputsDictionary, userInputs.GetHitRank(userInputs.GetHitStart(userWord)));
         }
 
@@ -143,9 +143,9 @@ internal sealed partial class ZxcvbnEngine
     private void WordSequenceMatch(ReadOnlySpan<char> password, List<ZxcvbnMatch> matches)
     {
         var candidates = new List<(ZxcvbnMatch Match, int Order)>();
-        for (int k = 0; k < matches.Count; k++)
+        for (var k = 0; k < matches.Count; k++)
         {
-            ZxcvbnMatch match = matches[k];
+            var match = matches[k];
             if (match.Pattern == ZxcvbnPattern.Dictionary && _data.IsWordSequence(match.DictionaryIndex))
             {
                 candidates.Add((match, k));
@@ -159,7 +159,7 @@ internal sealed partial class ZxcvbnEngine
 
         candidates.Sort(static (a, b) =>
         {
-            int c = a.Match.I.CompareTo(b.Match.I);
+            var c = a.Match.I.CompareTo(b.Match.I);
             if (c == 0)
             {
                 c = a.Match.J.CompareTo(b.Match.J);
@@ -184,7 +184,7 @@ internal sealed partial class ZxcvbnEngine
         });
 
         var words = new List<ZxcvbnMatch>();
-        foreach ((ZxcvbnMatch match, _) in candidates)
+        foreach ((var match, _) in candidates)
         {
             if (words.Count == 0 || match.I > words[^1].J)
             {
@@ -193,12 +193,12 @@ internal sealed partial class ZxcvbnEngine
         }
 
         var sequences = new List<ZxcvbnMatch>();
-        for (int start = 0; start < words.Count; start++)
+        for (var start = 0; start < words.Count; start++)
         {
-            int last = start;
-            for (int next = start + 1; next < words.Count; next++)
+            var last = start;
+            for (var next = start + 1; next < words.Count; next++)
             {
-                ReadOnlySpan<char> gap = password[(words[last].J + 1)..words[next].I];
+                var gap = password[(words[last].J + 1)..words[next].I];
                 if (!IsSeparatorRun(gap) && !JsText.IsSingleUppercase(gap))
                 {
                     break;
@@ -223,7 +223,7 @@ internal sealed partial class ZxcvbnEngine
 
     private static bool IsSeparatorRun(ReadOnlySpan<char> text)
     {
-        foreach (char c in text)
+        foreach (var c in text)
         {
             if (!IsWordSequenceSeparator(c))
             {
@@ -238,25 +238,25 @@ internal sealed partial class ZxcvbnEngine
 
     private static ZxcvbnMatch CreateWordSequence(List<ZxcvbnMatch> words, int start, int last)
     {
-        int count = last - start + 1;
+        var count = last - start + 1;
         var components = new ZxcvbnMatch[count];
         var gaps = new WordSequenceGap[count - 1];
-        bool ascending = true;
+        var ascending = true;
         var counts = new Dictionary<int, int>();
-        int mostCommon = words[start].DictionaryIndex;
-        int maxCount = 0;
-        for (int k = 0; k < count; k++)
+        var mostCommon = words[start].DictionaryIndex;
+        var maxCount = 0;
+        for (var k = 0; k < count; k++)
         {
-            ZxcvbnMatch word = words[start + k];
+            var word = words[start + k];
             components[k] = word;
             if (k > 0)
             {
-                ZxcvbnMatch previous = words[start + k - 1];
+                var previous = words[start + k - 1];
                 gaps[k - 1] = new WordSequenceGap(previous.J + 1, word.I - previous.J - 1);
                 ascending &= word.Rank >= previous.Rank;
             }
 
-            int seen = counts.GetValueOrDefault(word.DictionaryIndex) + 1;
+            var seen = counts.GetValueOrDefault(word.DictionaryIndex) + 1;
             counts[word.DictionaryIndex] = seen;
             if (seen > maxCount)
             {
@@ -278,11 +278,11 @@ internal sealed partial class ZxcvbnEngine
     {
         var order = new List<string>();
         var letters = new Dictionary<string, List<char>>(StringComparer.Ordinal);
-        foreach ((char letter, string[] substitutions) in L33tTable)
+        foreach (var (letter, substitutions) in L33tTable)
         {
-            foreach (string substitution in substitutions)
+            foreach (var substitution in substitutions)
             {
-                if (!letters.TryGetValue(substitution, out List<char>? list))
+                if (!letters.TryGetValue(substitution, out var list))
                 {
                     list = [];
                     letters.Add(substitution, list);
@@ -297,9 +297,9 @@ internal sealed partial class ZxcvbnEngine
         }
 
         var grouped = new Dictionary<char, List<L33tEntry>>();
-        foreach (string substitution in order)
+        foreach (var substitution in order)
         {
-            if (!grouped.TryGetValue(substitution[0], out List<L33tEntry>? entries))
+            if (!grouped.TryGetValue(substitution[0], out var entries))
             {
                 entries = [];
                 grouped.Add(substitution[0], entries);
@@ -309,7 +309,7 @@ internal sealed partial class ZxcvbnEngine
         }
 
         var result = new Dictionary<char, L33tEntry[]>(grouped.Count);
-        foreach ((char first, List<L33tEntry> entries) in grouped)
+        foreach (var (first, entries) in grouped)
         {
             result.Add(first, [.. entries.OrderByDescending(e => e.Substitution.Length)]);
         }
@@ -360,7 +360,7 @@ internal sealed partial class ZxcvbnEngine
             _changes = [];
             _seenWords = [];
             _lastSubstitution = -1;
-            for (int position = 0; position < password.Length; position++)
+            for (var position = 0; position < password.Length; position++)
             {
                 _substitutionsAt[position] = SubstitutionsAt(password, lower, position);
                 if (_substitutionsAt[position].Count > 0)
@@ -372,12 +372,12 @@ internal sealed partial class ZxcvbnEngine
 
         public void Run()
         {
-            List<int> stopped = WalkEveryStart();
+            var stopped = WalkEveryStart();
             while (stopped.Count > 0 && _narrowCount < L33tNarrowBudget)
             {
                 _largestShare *= 2;
                 var stillStopped = new List<int>();
-                foreach (int start in stopped)
+                foreach (var start in stopped)
                 {
                     WalkStart(start, _largestShare, stillStopped);
                 }
@@ -389,13 +389,13 @@ internal sealed partial class ZxcvbnEngine
         private static List<L33tEntry> SubstitutionsAt(ReadOnlySpan<char> password, ReadOnlySpan<char> lower, int position)
         {
             var matching = new List<L33tEntry>();
-            char lowerCharacter = lower[position];
-            char character = password[position];
-            if (L33tByFirstCharacter.TryGetValue(lowerCharacter, out L33tEntry[]? lowerEntries))
+            var lowerCharacter = lower[position];
+            var character = password[position];
+            if (L33tByFirstCharacter.TryGetValue(lowerCharacter, out var lowerEntries))
             {
-                foreach (L33tEntry entry in lowerEntries)
+                foreach (var entry in lowerEntries)
                 {
-                    string substitution = entry.Substitution;
+                    var substitution = entry.Substitution;
                     if (lower[position..].StartsWith(substitution, StringComparison.Ordinal)
                         || password[position..].StartsWith(substitution, StringComparison.Ordinal))
                     {
@@ -404,11 +404,11 @@ internal sealed partial class ZxcvbnEngine
                 }
             }
 
-            if (character != lowerCharacter && L33tByFirstCharacter.TryGetValue(character, out L33tEntry[]? entries))
+            if (character != lowerCharacter && L33tByFirstCharacter.TryGetValue(character, out var entries))
             {
-                foreach (L33tEntry entry in entries)
+                foreach (var entry in entries)
                 {
-                    string substitution = entry.Substitution;
+                    var substitution = entry.Substitution;
                     if (password[position..].StartsWith(substitution, StringComparison.Ordinal))
                     {
                         matching.Add(entry);
@@ -422,11 +422,11 @@ internal sealed partial class ZxcvbnEngine
         private List<int> WalkEveryStart()
         {
             var stopped = new List<int>();
-            for (int start = 0; start <= _lastSubstitution; start++)
+            for (var start = 0; start <= _lastSubstitution; start++)
             {
                 long startsLeft = _lastSubstitution - start + 1;
-                long budgetLeft = Math.Max(0, L33tNarrowBudget - _narrowCount);
-                long share = (budgetLeft + startsLeft - 1) / startsLeft;
+                var budgetLeft = Math.Max(0, L33tNarrowBudget - _narrowCount);
+                var share = (budgetLeft + startsLeft - 1) / startsLeft;
                 _largestShare = Math.Max(_largestShare, share);
                 WalkStart(start, share, stopped);
             }
@@ -490,9 +490,9 @@ internal sealed partial class ZxcvbnEngine
                 return;
             }
 
-            foreach (L33tEntry entry in _substitutionsAt[position])
+            foreach (var entry in _substitutionsAt[position])
             {
-                foreach (char letter in entry.Letters)
+                foreach (var letter in entry.Letters)
                 {
                     WalkSubstitution(position, depth, letter, entry.Substitution);
                 }
@@ -516,29 +516,29 @@ internal sealed partial class ZxcvbnEngine
 
         private void Emit(int position, int depth)
         {
-            int word = _words.ExactWord(_ranges[depth]);
-            int userWord = _userInputs?.ExactWord(_userRanges[depth]) ?? -1;
+            var word = _words.ExactWord(_ranges[depth]);
+            var userWord = _userInputs?.ExactWord(_userRanges[depth]) ?? -1;
             if (word < 0 && userWord < 0)
             {
                 return;
             }
 
-            int i = _start;
-            int j = position - 1;
+            var i = _start;
+            var j = position - 1;
             if (!_seenWords.Add((i, j, Identity(word, userWord))))
             {
                 return;
             }
 
-            ReadOnlySpan<char> token = _password[i..(j + 1)];
-            bool sameAsToken = word >= 0 ? _words.EqualsWord(word, _lower[i..(j + 1)]) : _userInputs!.EqualsWord(userWord, _lower[i..(j + 1)]);
+            var token = _password[i..(j + 1)];
+            var sameAsToken = word >= 0 ? _words.EqualsWord(word, _lower[i..(j + 1)]) : _userInputs!.EqualsWord(userWord, _lower[i..(j + 1)]);
             if (sameAsToken || JsText.CountCodePoints(token) <= 1)
             {
                 return;
             }
 
             var substitutions = new List<L33tSubstitution>();
-            foreach ((_, char letter, string substitution) in _changes)
+            foreach (var (_, letter, substitution) in _changes)
             {
                 var candidate = new L33tSubstitution(letter, substitution);
                 if (!substitutions.Contains(candidate))

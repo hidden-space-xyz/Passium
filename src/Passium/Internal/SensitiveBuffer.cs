@@ -39,7 +39,7 @@ internal sealed class SensitiveBuffer<T> : IDisposable
 
     public void Dispose()
     {
-        T[]? array = _array;
+        var array = _array;
         if (array is not null)
         {
             CryptographicOperations.ZeroMemory(MemoryMarshal.AsBytes(array.AsSpan()));

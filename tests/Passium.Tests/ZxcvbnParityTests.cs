@@ -28,7 +28,7 @@ public sealed class ZxcvbnParityTests
     [Fact]
     internal void EmbeddedDataMatchesTheReferenceDictionariesAndGraphs()
     {
-        ZxcvbnData data = ZxcvbnData.Shared;
+        var data = ZxcvbnData.Shared;
         Assert.Equal(Root.GetProperty("dictionaries").EnumerateArray().Select(e => e.GetString()), data.DictionaryNames);
         Assert.Equal(Root.GetProperty("graphs").EnumerateArray().Select(e => e.GetString()), data.Graphs.Select(g => g.Name));
     }
@@ -48,16 +48,16 @@ public sealed class ZxcvbnParityTests
     [Fact]
     internal void AllVectorsMatchReferenceImplementation()
     {
-        int referenceYear = Root.GetProperty("referenceYear").GetInt32();
+        var referenceYear = Root.GetProperty("referenceYear").GetInt32();
         var engine = new ZxcvbnEngine(ZxcvbnData.Shared);
-        JsonElement vectors = Root.GetProperty("vectors");
+        var vectors = Root.GetProperty("vectors");
         var failures = new List<string>();
-        foreach (JsonElement vector in vectors.EnumerateArray())
+        foreach (var vector in vectors.EnumerateArray())
         {
-            string password = vector.GetProperty("password").GetString()!;
+            var password = vector.GetProperty("password").GetString()!;
             string[] inputs = [.. vector.GetProperty("userInputs").EnumerateArray().Select(e => e.GetString()!)];
-            using UserInputIndex userInputs = UserInputIndex.Create(string.Concat(inputs), [.. inputs.Select(input => input.Length)]);
-            ZxcvbnAnalysis actual = engine.Analyze(password, referenceYear, userInputs);
+            using var userInputs = UserInputIndex.Create(string.Concat(inputs), [.. inputs.Select(input => input.Length)]);
+            var actual = engine.Analyze(password, referenceYear, userInputs);
             var errors = new List<string>();
             CompareNumber(errors, "guesses", vector.GetProperty("guesses").GetDouble(), actual.Guesses);
             CompareNumber(errors, "guessesLog10", vector.GetProperty("guessesLog10").GetDouble(), actual.GuessesLog10);
@@ -80,17 +80,17 @@ public sealed class ZxcvbnParityTests
 
     private static void CompareSequence(List<string> errors, JsonElement expected, IReadOnlyList<ZxcvbnMatch> actual, string password, UserInputIndex userInputs)
     {
-        int expectedCount = expected.GetArrayLength();
+        var expectedCount = expected.GetArrayLength();
         if (expectedCount != actual.Count)
         {
-            string expectedText = string.Join(", ", expected.EnumerateArray().Select(m => $"{m.GetProperty("pattern").GetString()}[{m.GetProperty("i").GetInt32()},{m.GetProperty("j").GetInt32()}]"));
-            string actualText = string.Join(", ", actual.Select(m => $"{PatternName(m.Pattern)}[{m.I},{m.J}]"));
+            var expectedText = string.Join(", ", expected.EnumerateArray().Select(m => $"{m.GetProperty("pattern").GetString()}[{m.GetProperty("i").GetInt32()},{m.GetProperty("j").GetInt32()}]"));
+            var actualText = string.Join(", ", actual.Select(m => $"{PatternName(m.Pattern)}[{m.I},{m.J}]"));
             errors.Add($"sequence.length expected {expectedCount} actual {actual.Count} ({expectedText} vs {actualText})");
             return;
         }
 
-        int k = 0;
-        foreach (JsonElement e in expected.EnumerateArray())
+        var k = 0;
+        foreach (var e in expected.EnumerateArray())
         {
             CompareMatch(errors, $"sequence[{k}]", e, actual[k], password, userInputs);
             k++;
@@ -99,8 +99,8 @@ public sealed class ZxcvbnParityTests
 
     private static void CompareMatch(List<string> errors, string path, JsonElement e, ZxcvbnMatch a, string password, UserInputIndex userInputs)
     {
-        ZxcvbnData data = ZxcvbnData.Shared;
-        string pattern = e.GetProperty("pattern").GetString()!;
+        var data = ZxcvbnData.Shared;
+        var pattern = e.GetProperty("pattern").GetString()!;
         CompareExact(errors, path + ".pattern", pattern, PatternName(a.Pattern));
         CompareExact(errors, path + ".i", e.GetProperty("i").GetInt32(), a.I);
         CompareExact(errors, path + ".j", e.GetProperty("j").GetInt32(), a.J);
@@ -118,7 +118,7 @@ public sealed class ZxcvbnParityTests
                 CompareNumber(errors, path + ".baseGuesses", e.GetProperty("baseGuesses").GetDouble(), a.BaseGuesses);
                 CompareNumber(errors, path + ".uppercaseVariations", e.GetProperty("uppercaseVariations").GetDouble(), a.UppercaseVariations);
                 CompareNumber(errors, path + ".l33tVariations", e.GetProperty("l33tVariations").GetDouble(), a.L33tVariations);
-                string expectedSubs = string.Join(", ", e.GetProperty("subs").EnumerateArray().Select(p => p[0].GetString() + "=" + p[1].GetString()));
+                var expectedSubs = string.Join(", ", e.GetProperty("subs").EnumerateArray().Select(p => p[0].GetString() + "=" + p[1].GetString()));
                 CompareExact(errors, path + ".subs", expectedSubs, string.Join(", ", a.Substitutions.Select(s => s.Letter + "=" + s.Substitution)));
                 break;
             case "spatial":
@@ -170,7 +170,7 @@ public sealed class ZxcvbnParityTests
 
     private static void CompareNumber(List<string> errors, string path, double expected, double actual)
     {
-        double scale = Math.Max(Math.Abs(expected), Math.Abs(actual));
+        var scale = Math.Max(Math.Abs(expected), Math.Abs(actual));
         if (double.IsNaN(actual) || Math.Abs(expected - actual) > RelativeTolerance * Math.Max(scale, 1))
         {
             errors.Add(string.Create(CultureInfo.InvariantCulture, $"{path} expected {expected:R} actual {actual:R}"));
@@ -179,7 +179,7 @@ public sealed class ZxcvbnParityTests
 
     private static JsonDocument Load()
     {
-        string path = Environment.GetEnvironmentVariable("PASSIUM_PARITY_VECTORS") is { Length: > 0 } external
+        var path = Environment.GetEnvironmentVariable("PASSIUM_PARITY_VECTORS") is { Length: > 0 } external
             ? external
             : Path.Join(AppContext.BaseDirectory, "Vectors", "zxcvbn-ts-4.3.0-vectors.json");
         return JsonDocument.Parse(File.ReadAllBytes(path));

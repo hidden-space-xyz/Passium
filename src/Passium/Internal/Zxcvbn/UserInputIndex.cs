@@ -21,12 +21,12 @@ internal sealed class UserInputIndex : IDisposable
         using var scratch = new SensitiveBuffer<byte>(inputs.Length * 3);
         var entries = new List<(int Start, int Length, int Rank)>(lengths.Length);
         Span<byte> unit = stackalloc byte[3];
-        int read = 0;
-        int written = 0;
-        for (int k = 0; k < lengths.Length; k++)
+        var read = 0;
+        var written = 0;
+        for (var k = 0; k < lengths.Length; k++)
         {
-            ReadOnlySpan<char> input = inputs.Slice(read, lengths[k]);
-            Span<char> lowered = lower.Span.Slice(read, input.Length);
+            var input = inputs.Slice(read, lengths[k]);
+            var lowered = lower.Span.Slice(read, input.Length);
             JsText.ToLowerSameLength(input, lowered);
             read += input.Length;
             if (lowered.IsEmpty)
@@ -34,10 +34,10 @@ internal sealed class UserInputIndex : IDisposable
                 continue;
             }
 
-            int start = written;
-            foreach (char c in lowered)
+            var start = written;
+            foreach (var c in lowered)
             {
-                int length = WordIndex.Encode(c, unit);
+                var length = WordIndex.Encode(c, unit);
                 unit[..length].CopyTo(scratch.Span[written..]);
                 written += length;
             }
@@ -48,12 +48,12 @@ internal sealed class UserInputIndex : IDisposable
 
         entries.Sort((a, b) =>
         {
-            int c = scratch.Span.Slice(a.Start, a.Length).SequenceCompareTo(scratch.Span.Slice(b.Start, b.Length));
+            var c = scratch.Span.Slice(a.Start, a.Length).SequenceCompareTo(scratch.Span.Slice(b.Start, b.Length));
             return c != 0 ? c : a.Rank.CompareTo(b.Rank);
         });
 
         var unique = new List<(int Start, int Length, int Rank)>(entries.Count);
-        foreach ((int start, int length, int rank) in entries)
+        foreach (var (start, length, rank) in entries)
         {
             if (unique.Count > 0 && scratch.Span.Slice(unique[^1].Start, unique[^1].Length).SequenceEqual(scratch.Span.Slice(start, length)))
             {
@@ -65,18 +65,18 @@ internal sealed class UserInputIndex : IDisposable
             }
         }
 
-        int total = 0;
-        foreach ((_, int length, _) in unique)
+        var total = 0;
+        foreach (var (_, length, _) in unique)
         {
             total += length;
         }
 
-        byte[] bytes = GC.AllocateArray<byte>(Math.Max(total, 1), pinned: true);
-        int[] wordStart = new int[unique.Count + 1];
-        int[] hitStart = new int[unique.Count + 1];
-        int[] hitRank = new int[unique.Count];
-        int offset = 0;
-        for (int w = 0; w < unique.Count; w++)
+        var bytes = GC.AllocateArray<byte>(Math.Max(total, 1), pinned: true);
+        var wordStart = new int[unique.Count + 1];
+        var hitStart = new int[unique.Count + 1];
+        var hitRank = new int[unique.Count];
+        var offset = 0;
+        for (var w = 0; w < unique.Count; w++)
         {
             wordStart[w] = offset;
             hitStart[w] = w;

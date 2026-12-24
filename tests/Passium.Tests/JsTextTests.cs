@@ -20,7 +20,7 @@ public sealed class JsTextTests
     [InlineData("ªΣ", "ªς")]
     internal void CapitalSigmaLowersLikeJavaScript(string source, string expected)
     {
-        char[] lower = new char[source.Length];
+        var lower = new char[source.Length];
         JsText.ToLowerSameLength(source, lower);
 
         Assert.Equal(expected, new string(lower));
@@ -44,8 +44,8 @@ public sealed class JsTextTests
     [Fact]
     internal void UserInputsWithAFinalSigmaMatchTheirLowercaseSpelling()
     {
-        PasswordStrengthResult alone = PasswordToolkit.MeasureStrength("ζορβαξιας", 2026);
-        PasswordStrengthResult withInput = PasswordToolkit.MeasureStrength("ζορβαξιας", ["ΖΟΡΒΑΞΙΑΣ"], 2026);
+        var alone = PasswordToolkit.MeasureStrength("ζορβαξιας", 2026);
+        var withInput = PasswordToolkit.MeasureStrength("ζορβαξιας", ["ΖΟΡΒΑΞΙΑΣ"], 2026);
 
         Assert.True(withInput.EntropyBits < alone.EntropyBits, $"{alone.EntropyBits} vs {withInput.EntropyBits}");
     }

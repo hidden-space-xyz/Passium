@@ -21,8 +21,8 @@ internal sealed partial class ZxcvbnEngine
 
     private void SpatialMatch(ReadOnlySpan<char> password, List<ZxcvbnMatch> output)
     {
-        IReadOnlyList<AdjacencyGraph> graphs = _data.Graphs;
-        for (int g = 0; g < graphs.Count; g++)
+        var graphs = _data.Graphs;
+        for (var g = 0; g < graphs.Count; g++)
         {
             SpatialMatchHelper(password, graphs[g], g, output);
         }
@@ -30,22 +30,22 @@ internal sealed partial class ZxcvbnEngine
 
     private static void SpatialMatchHelper(ReadOnlySpan<char> password, AdjacencyGraph graph, int graphIndex, List<ZxcvbnMatch> output)
     {
-        int i = 0;
+        var i = 0;
         while (i < password.Length - 1)
         {
-            int j = i + 1;
-            int lastDirection = -1;
-            int turns = 0;
-            int shiftedCount = !graph.IsKeypad && IsShiftedCharacter(password[i]) ? 1 : 0;
-            ReadOnlySpan<string?> previousAdjacents = graph.GetNeighbors(password[i]);
+            var j = i + 1;
+            var lastDirection = -1;
+            var turns = 0;
+            var shiftedCount = !graph.IsKeypad && IsShiftedCharacter(password[i]) ? 1 : 0;
+            var previousAdjacents = graph.GetNeighbors(password[i]);
             while (true)
             {
-                bool found = false;
-                int curDirection = -1;
+                var found = false;
+                var curDirection = -1;
                 if (j < password.Length)
                 {
-                    char current = password[j];
-                    foreach (string? adjacent in previousAdjacents)
+                    var current = password[j];
+                    foreach (var adjacent in previousAdjacents)
                     {
                         curDirection++;
                         if (string.IsNullOrEmpty(adjacent))
@@ -53,7 +53,7 @@ internal sealed partial class ZxcvbnEngine
                             continue;
                         }
 
-                        int index = adjacent.IndexOf(current, StringComparison.Ordinal);
+                        var index = adjacent.IndexOf(current, StringComparison.Ordinal);
                         if (index != -1)
                         {
                             found = true;
@@ -108,14 +108,14 @@ internal sealed partial class ZxcvbnEngine
 
     private void RepeatMatch(ReadOnlySpan<char> password, AnalysisContext context, List<ZxcvbnMatch> output)
     {
-        int[] offsets = CodePointOffsets(password);
-        int count = offsets.Length - 1;
-        int startPoint = 0;
+        var offsets = CodePointOffsets(password);
+        var count = offsets.Length - 1;
+        var startPoint = 0;
         while (startPoint < count)
         {
-            int point = startPoint;
-            int runEnd = 0;
-            int lazyUnit = 0;
+            var point = startPoint;
+            var runEnd = 0;
+            var lazyUnit = 0;
             for (; point < count; point++)
             {
                 runEnd = RunEnd(password, offsets, point);
@@ -131,10 +131,10 @@ internal sealed partial class ZxcvbnEngine
                 break;
             }
 
-            int greedyUnit = LargestRepeatedUnit(password, offsets, point, runEnd);
-            int greedyPoints = greedyUnit * (1 + CountRepetitions(password, offsets, point, greedyUnit, runEnd));
-            int lazyPoints = lazyUnit * (1 + CountRepetitions(password, offsets, point, lazyUnit, runEnd));
-            int i = offsets[point];
+            var greedyUnit = LargestRepeatedUnit(password, offsets, point, runEnd);
+            var greedyPoints = greedyUnit * (1 + CountRepetitions(password, offsets, point, greedyUnit, runEnd));
+            var lazyPoints = lazyUnit * (1 + CountRepetitions(password, offsets, point, lazyUnit, runEnd));
+            var i = offsets[point];
             int length;
             int baseUnit;
             if (offsets[point + greedyPoints] - i > offsets[point + lazyPoints] - i)
@@ -148,11 +148,11 @@ internal sealed partial class ZxcvbnEngine
                 baseUnit = lazyUnit;
             }
 
-            int baseLength = offsets[point + baseUnit] - i;
-            ReadOnlySpan<char> baseToken = password.Slice(i, baseLength);
-            List<ZxcvbnMatch> baseMatches = Omnimatch(baseToken, context);
-            ScoredSequence baseAnalysis = MostGuessableMatchSequence(baseToken, baseMatches, context, excludeAdditive: false);
-            int j = i + length - 1;
+            var baseLength = offsets[point + baseUnit] - i;
+            var baseToken = password.Slice(i, baseLength);
+            var baseMatches = Omnimatch(baseToken, context);
+            var baseAnalysis = MostGuessableMatchSequence(baseToken, baseMatches, context, excludeAdditive: false);
+            var j = i + length - 1;
             output.Add(new ZxcvbnMatch(ZxcvbnPattern.Repeat, i, j)
             {
                 BaseLength = baseLength,
@@ -166,7 +166,7 @@ internal sealed partial class ZxcvbnEngine
     private static int[] CodePointOffsets(ReadOnlySpan<char> text)
     {
         var offsets = new List<int>(text.Length + 1);
-        int k = 0;
+        var k = 0;
         while (k < text.Length)
         {
             offsets.Add(k);
@@ -179,13 +179,13 @@ internal sealed partial class ZxcvbnEngine
 
     private static int PointAt(int[] offsets, int unit)
     {
-        int point = Array.BinarySearch(offsets, unit);
+        var point = Array.BinarySearch(offsets, unit);
         return point >= 0 ? point : ~point;
     }
 
     private static int RunEnd(ReadOnlySpan<char> text, int[] offsets, int point)
     {
-        int end = point;
+        var end = point;
         while (end < offsets.Length - 1 && !JsText.IsJavaScriptLineTerminator(text[offsets[end]]))
         {
             end++;
@@ -196,14 +196,14 @@ internal sealed partial class ZxcvbnEngine
 
     private static bool SegmentsEqual(ReadOnlySpan<char> text, int[] offsets, int first, int second, int points)
     {
-        ReadOnlySpan<char> a = text[offsets[first]..offsets[first + points]];
-        ReadOnlySpan<char> b = text[offsets[second]..offsets[second + points]];
+        var a = text[offsets[first]..offsets[first + points]];
+        var b = text[offsets[second]..offsets[second + points]];
         return a.SequenceEqual(b);
     }
 
     private static int SmallestRepeatedUnit(ReadOnlySpan<char> text, int[] offsets, int point, int runEnd)
     {
-        for (int unit = 1; point + (2 * unit) <= runEnd; unit++)
+        for (var unit = 1; point + (2 * unit) <= runEnd; unit++)
         {
             if (SegmentsEqual(text, offsets, point, point + unit, unit))
             {
@@ -216,7 +216,7 @@ internal sealed partial class ZxcvbnEngine
 
     private static int LargestRepeatedUnit(ReadOnlySpan<char> text, int[] offsets, int point, int runEnd)
     {
-        for (int unit = (runEnd - point) / 2; unit >= 1; unit--)
+        for (var unit = (runEnd - point) / 2; unit >= 1; unit--)
         {
             if (SegmentsEqual(text, offsets, point, point + unit, unit))
             {
@@ -229,8 +229,8 @@ internal sealed partial class ZxcvbnEngine
 
     private static int CountRepetitions(ReadOnlySpan<char> text, int[] offsets, int point, int unit, int runEnd)
     {
-        int repetitions = 0;
-        int next = point + unit;
+        var repetitions = 0;
+        var next = point + unit;
         while (next + unit <= runEnd && SegmentsEqual(text, offsets, point, next, unit))
         {
             repetitions++;
@@ -242,15 +242,15 @@ internal sealed partial class ZxcvbnEngine
 
     private static int SmallestPeriod(ReadOnlySpan<char> text, int[] offsets, int point, int points)
     {
-        for (int unit = 1; 2 * unit <= points; unit++)
+        for (var unit = 1; 2 * unit <= points; unit++)
         {
             if (points % unit != 0)
             {
                 continue;
             }
 
-            bool periodic = true;
-            for (int next = point + unit; next < point + points; next += unit)
+            var periodic = true;
+            for (var next = point + unit; next < point + points; next += unit)
             {
                 if (!SegmentsEqual(text, offsets, point, next, unit))
                 {
@@ -270,25 +270,25 @@ internal sealed partial class ZxcvbnEngine
 
     private static void SequenceMatch(ReadOnlySpan<char> password, List<ZxcvbnMatch> output)
     {
-        int[] offsets = CodePointOffsets(password);
-        int count = offsets.Length - 1;
+        var offsets = CodePointOffsets(password);
+        var count = offsets.Length - 1;
         if (count <= 1)
         {
             return;
         }
 
-        int i = 0;
+        var i = 0;
         int? lastDelta = null;
-        for (int k = 1; k < count; k++)
+        for (var k = 1; k < count; k++)
         {
-            int delta = JsText.CodePointAt(password, offsets[k]) - JsText.CodePointAt(password, offsets[k - 1]);
+            var delta = JsText.CodePointAt(password, offsets[k]) - JsText.CodePointAt(password, offsets[k - 1]);
             lastDelta ??= delta;
             if (delta == lastDelta)
             {
                 continue;
             }
 
-            int j = k - 1;
+            var j = k - 1;
             AddSequence(password, offsets, i, j, lastDelta.Value, output);
             i = j;
             lastDelta = delta;
@@ -299,12 +299,12 @@ internal sealed partial class ZxcvbnEngine
 
     private static void AddSequence(ReadOnlySpan<char> password, int[] offsets, int i, int j, int delta, List<ZxcvbnMatch> output)
     {
-        int absDelta = Math.Abs(delta);
+        var absDelta = Math.Abs(delta);
         if ((j - i + 1 > 2 || absDelta == 1) && absDelta is > 0 and <= MaxSequenceDelta)
         {
-            int first = offsets[i];
-            int last = offsets[j + 1] - 1;
-            ReadOnlySpan<char> token = password[first..(last + 1)];
+            var first = offsets[i];
+            var last = offsets[j + 1] - 1;
+            var token = password[first..(last + 1)];
             ZxcvbnSequenceName name;
             int space;
             if (All(token, IsSequenceLower))
@@ -343,7 +343,7 @@ internal sealed partial class ZxcvbnEngine
 
     private static bool All(ReadOnlySpan<char> token, Func<char, bool> predicate)
     {
-        foreach (char c in token)
+        foreach (var c in token)
         {
             if (!predicate(c))
             {
@@ -356,7 +356,7 @@ internal sealed partial class ZxcvbnEngine
 
     private static void RegexMatch(ReadOnlySpan<char> password, List<ZxcvbnMatch> output)
     {
-        int k = 0;
+        var k = 0;
         while (k + 4 <= password.Length)
         {
             if (IsRecentYear(password.Slice(k, 4)))
@@ -379,8 +379,8 @@ internal sealed partial class ZxcvbnEngine
 
     private static int ParseDigits(ReadOnlySpan<char> digits)
     {
-        int value = 0;
-        foreach (char c in digits)
+        var value = 0;
+        foreach (var c in digits)
         {
             value = (value * 10) + (c - '0');
         }
@@ -394,9 +394,9 @@ internal sealed partial class ZxcvbnEngine
         Span<int> counts = stackalloc int[candidates.Length];
         Span<int> firstSeen = stackalloc int[candidates.Length];
         firstSeen.Fill(int.MaxValue);
-        for (int k = 0; k < password.Length; k++)
+        for (var k = 0; k < password.Length; k++)
         {
-            int index = candidates.IndexOf(password[k]);
+            var index = candidates.IndexOf(password[k]);
             if (index >= 0)
             {
                 counts[index]++;
@@ -404,8 +404,8 @@ internal sealed partial class ZxcvbnEngine
             }
         }
 
-        int best = -1;
-        for (int c = 0; c < candidates.Length; c++)
+        var best = -1;
+        for (var c = 0; c < candidates.Length; c++)
         {
             if (counts[c] >= 2 && (best < 0 || counts[c] > counts[best] || (counts[c] == counts[best] && firstSeen[c] < firstSeen[best])))
             {
@@ -418,8 +418,8 @@ internal sealed partial class ZxcvbnEngine
             return;
         }
 
-        char separator = candidates[best];
-        for (int k = 1; k < password.Length; k++)
+        var separator = candidates[best];
+        for (var k = 1; k < password.Length; k++)
         {
             if (password[k] == separator
                 && password[k - 1] != separator
@@ -444,35 +444,35 @@ internal sealed partial class ZxcvbnEngine
     private static void DateMatch(ReadOnlySpan<char> password, int referenceYear, List<ZxcvbnMatch> output)
     {
         var matches = new List<ZxcvbnMatch>();
-        int n = password.Length;
+        var n = password.Length;
         Span<int> ints = stackalloc int[3];
 
-        for (int i = 0; i <= Math.Abs(n - 4); i++)
+        for (var i = 0; i <= Math.Abs(n - 4); i++)
         {
-            for (int j = i + 3; j <= i + 7; j++)
+            for (var j = i + 3; j <= i + 7; j++)
             {
                 if (j >= n)
                 {
                     break;
                 }
 
-                ReadOnlySpan<char> token = password.Slice(i, j - i + 1);
+                var token = password.Slice(i, j - i + 1);
                 if (!All(token, char.IsAsciiDigit))
                 {
                     continue;
                 }
 
-                bool hasCandidate = false;
+                var hasCandidate = false;
                 (int Year, int Month, int Day) best = default;
-                int bestDistance = 0;
-                foreach ((int k, int l) in DateSplits[token.Length])
+                var bestDistance = 0;
+                foreach (var (k, l) in DateSplits[token.Length])
                 {
                     ints[0] = ParseDigits(token[..k]);
                     ints[1] = ParseDigits(token[k..l]);
                     ints[2] = ParseDigits(token[l..]);
                     if (MapIntsToDmy(ints) is { } dmy)
                     {
-                        int distance = Math.Abs(dmy.Year - referenceYear);
+                        var distance = Math.Abs(dmy.Year - referenceYear);
                         if (!hasCandidate || distance < bestDistance)
                         {
                             best = dmy;
@@ -494,17 +494,17 @@ internal sealed partial class ZxcvbnEngine
             }
         }
 
-        for (int i = 0; i <= Math.Abs(n - 6); i++)
+        for (var i = 0; i <= Math.Abs(n - 6); i++)
         {
-            for (int j = i + 5; j <= i + 9; j++)
+            for (var j = i + 5; j <= i + 9; j++)
             {
                 if (j >= n)
                 {
                     break;
                 }
 
-                ReadOnlySpan<char> token = password.Slice(i, j - i + 1);
-                if (TryParseSeparatedDate(token, ints, out char separator) && MapIntsToDmy(ints) is { } dmy)
+                var token = password.Slice(i, j - i + 1);
+                if (TryParseSeparatedDate(token, ints, out var separator) && MapIntsToDmy(ints) is { } dmy)
                 {
                     matches.Add(new ZxcvbnMatch(ZxcvbnPattern.Date, i, j)
                     {
@@ -518,8 +518,8 @@ internal sealed partial class ZxcvbnEngine
         }
 
         ZxcvbnMatch[] sorted = [.. matches.OrderBy(m => m.I).ThenByDescending(m => m.J)];
-        int maxJ = -1;
-        foreach (ZxcvbnMatch match in sorted)
+        var maxJ = -1;
+        foreach (var match in sorted)
         {
             if (match.J <= maxJ)
             {
@@ -534,21 +534,21 @@ internal sealed partial class ZxcvbnEngine
     private static bool TryParseSeparatedDate(ReadOnlySpan<char> token, Span<int> ints, out char separator)
     {
         separator = '\0';
-        int first = CountLeadingDigits(token);
+        var first = CountLeadingDigits(token);
         if (first is < 1 or > 4 || first >= token.Length || !IsDateSeparator(token[first]))
         {
             return false;
         }
 
         separator = token[first];
-        ReadOnlySpan<char> rest = token[(first + 1)..];
-        int second = CountLeadingDigits(rest);
+        var rest = token[(first + 1)..];
+        var second = CountLeadingDigits(rest);
         if (second is < 1 or > 2 || second >= rest.Length || rest[second] != separator)
         {
             return false;
         }
 
-        ReadOnlySpan<char> last = rest[(second + 1)..];
+        var last = rest[(second + 1)..];
         if (last.Length is < 1 or > 4 || !All(last, char.IsAsciiDigit))
         {
             return false;
@@ -562,7 +562,7 @@ internal sealed partial class ZxcvbnEngine
 
     private static int CountLeadingDigits(ReadOnlySpan<char> s)
     {
-        int k = 0;
+        var k = 0;
         while (k < s.Length && char.IsAsciiDigit(s[k]))
         {
             k++;
@@ -578,10 +578,10 @@ internal sealed partial class ZxcvbnEngine
             return null;
         }
 
-        int over12 = 0;
-        int over31 = 0;
-        int under1 = 0;
-        foreach (int value in ints)
+        var over12 = 0;
+        var over31 = 0;
+        var under1 = 0;
+        foreach (var value in ints)
         {
             if ((value > 99 && value < DateMinYear) || value > DateMaxYear)
             {
@@ -610,7 +610,7 @@ internal sealed partial class ZxcvbnEngine
         }
 
         Span<(int Year, int A, int B)> splits = [(ints[2], ints[0], ints[1]), (ints[0], ints[1], ints[2])];
-        foreach ((int year, int a, int b) in splits)
+        foreach (var (year, a, b) in splits)
         {
             if (year is >= DateMinYear and <= DateMaxYear)
             {
@@ -618,7 +618,7 @@ internal sealed partial class ZxcvbnEngine
             }
         }
 
-        foreach ((int year, int a, int b) in splits)
+        foreach (var (year, a, b) in splits)
         {
             if (MapIntsToDm(a, b) is { } dm)
             {

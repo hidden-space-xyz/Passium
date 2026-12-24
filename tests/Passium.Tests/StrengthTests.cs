@@ -24,7 +24,7 @@ public sealed class StrengthTests
     [InlineData("1qaz2wsx3edc")]
     internal void CommonPatternsAreWeak(string password)
     {
-        PasswordStrengthResult result = Measure(password);
+        var result = Measure(password);
 
         Assert.True(result.Strength <= PasswordStrength.Weak, $"{password}: {result}");
         Assert.True(result.EntropyBits < 20, $"{password}: {result.EntropyBits}");
@@ -36,7 +36,7 @@ public sealed class StrengthTests
     [InlineData("Gx7$Mq2!Zr9@Lk4#")]
     internal void HighEntropyPasswordsAreVeryStrong(string password)
     {
-        PasswordStrengthResult result = Measure(password);
+        var result = Measure(password);
 
         Assert.Equal(PasswordStrength.VeryStrong, result.Strength);
         Assert.True(result.EntropyBits > Math.Log2(1e10), $"{result.EntropyBits}");
@@ -46,7 +46,7 @@ public sealed class StrengthTests
     internal void EstimateMatchesTheZxcvbnEngine()
     {
         const string Password = "Tr0ub4dor&3";
-        ZxcvbnAnalysis zxcvbn = new ZxcvbnEngine(ZxcvbnData.Shared).Analyze(Password, ReferenceYear);
+        var zxcvbn = new ZxcvbnEngine(ZxcvbnData.Shared).Analyze(Password, ReferenceYear);
 
         Assert.Equal(Math.Log2(zxcvbn.Guesses), Measure(Password).EntropyBits, 12);
         Assert.Equal(zxcvbn.Score, Measure(Password).Strength);
@@ -72,7 +72,7 @@ public sealed class StrengthTests
     internal void StrengthAndEntropyAgree()
     {
         string[] passwords = ["", "a", "password", "Tr0ub4dor&3", "kq7rT2mp", "Gx7$Mq2!Zr9@Lk4#", new string('x', PasswordToolkit.MaxLength)];
-        foreach (PasswordStrengthResult result in passwords.Select(Measure))
+        foreach (var result in passwords.Select(Measure))
         {
             Assert.Equal(ZxcvbnMath.GuessesToScore(double.Exp2(result.EntropyBits)), result.Strength);
             Assert.True(result.EntropyBits >= 0);
@@ -82,7 +82,7 @@ public sealed class StrengthTests
     [Fact]
     internal void EmptyPasswordsHaveNoEntropy()
     {
-        PasswordStrengthResult result = Measure(string.Empty);
+        var result = Measure(string.Empty);
 
         Assert.Equal(PasswordStrength.VeryWeak, result.Strength);
         Assert.Equal(0, result.EntropyBits);
@@ -99,7 +99,7 @@ public sealed class StrengthTests
     [Fact]
     internal void CompatibilityFormDefeatsFullWidthLookalikes()
     {
-        string fullWidth = string.Concat("password".Select(c => (char)(c - 'a' + 0xFF41)));
+        var fullWidth = string.Concat("password".Select(c => (char)(c - 'a' + 0xFF41)));
 
         Assert.Equal(PasswordStrength.VeryWeak, Measure(fullWidth).Strength);
     }
@@ -128,8 +128,8 @@ public sealed class StrengthTests
     [Fact]
     internal void CanonicallyEquivalentPasswordsAreMeasuredIdentically()
     {
-        string composed = "Caf" + (char)0x00E9 + "-sol-2019";
-        string decomposed = "Cafe" + (char)0x0301 + "-sol-2019";
+        var composed = "Caf" + (char)0x00E9 + "-sol-2019";
+        var decomposed = "Cafe" + (char)0x0301 + "-sol-2019";
 
         Assert.Equal(Measure(composed), Measure(decomposed));
     }
@@ -143,8 +143,8 @@ public sealed class StrengthTests
     [Fact]
     internal void ReferenceYearAffectsDateEstimates()
     {
-        double past = PasswordToolkit.MeasureStrength("1991", 1990).EntropyBits;
-        double future = PasswordToolkit.MeasureStrength("1991", 2090).EntropyBits;
+        var past = PasswordToolkit.MeasureStrength("1991", 1990).EntropyBits;
+        var future = PasswordToolkit.MeasureStrength("1991", 2090).EntropyBits;
 
         Assert.True(past < future);
     }
@@ -152,8 +152,8 @@ public sealed class StrengthTests
     [Fact]
     internal void PasswordsUpToTheLimitAreAccepted()
     {
-        string password = string.Concat(Enumerable.Range(0, PasswordToolkit.MaxLength).Select(k => (char)('!' + (((k * 7919) + (k * k * 31)) % 94))));
-        string surrogateAtTheEnd = new string('a', PasswordToolkit.MaxLength - 2) + char.ConvertFromUtf32(0x1F511);
+        var password = string.Concat(Enumerable.Range(0, PasswordToolkit.MaxLength).Select(k => (char)('!' + (((k * 7919) + (k * k * 31)) % 94))));
+        var surrogateAtTheEnd = new string('a', PasswordToolkit.MaxLength - 2) + char.ConvertFromUtf32(0x1F511);
 
         Assert.Equal(PasswordToolkit.MaxLength, password.Length);
         Assert.Equal(PasswordStrength.VeryStrong, PasswordToolkit.MeasureStrength(password).Strength);
@@ -163,8 +163,8 @@ public sealed class StrengthTests
     [Fact]
     internal void TheWholePasswordIsMeasured()
     {
-        string password = string.Concat(Enumerable.Repeat("Zq9!vR2#", PasswordToolkit.MaxLength / 8));
-        string prefix = password[..128];
+        var password = string.Concat(Enumerable.Repeat("Zq9!vR2#", PasswordToolkit.MaxLength / 8));
+        var prefix = password[..128];
 
         Assert.True(Measure(password).EntropyBits > Measure(prefix).EntropyBits);
     }
@@ -172,7 +172,7 @@ public sealed class StrengthTests
     [Fact]
     internal void FormsExpandedBeyondTheLimitAreMeasuredOnTheirFirstMaxLengthCharacters()
     {
-        string ligatures = new((char)0xFDFA, PasswordToolkit.MaxLength);
+        var ligatures = new string((char)0xFDFA, PasswordToolkit.MaxLength);
 
         Assert.True(Measure(ligatures).EntropyBits > 0);
     }
@@ -180,7 +180,7 @@ public sealed class StrengthTests
     [Fact]
     internal void TruncationNeverSplitsSurrogatePairs()
     {
-        string key = char.ConvertFromUtf32(0x1F511);
+        var key = char.ConvertFromUtf32(0x1F511);
 
         Assert.Equal(2, PasswordText.AnalysisLength("aa" + key, 3));
         Assert.Equal(4, PasswordText.AnalysisLength("aa" + key, 4));
@@ -191,9 +191,9 @@ public sealed class StrengthTests
     [Fact]
     internal void OversizedPasswordsAreRejectedWithoutEchoingThem()
     {
-        string huge = new('x', PasswordToolkit.MaxLength + 1);
+        var huge = new string('x', PasswordToolkit.MaxLength + 1);
 
-        ArgumentException exception = Assert.Throws<ArgumentException>(() => PasswordToolkit.MeasureStrength(huge));
+        var exception = Assert.Throws<ArgumentException>(() => PasswordToolkit.MeasureStrength(huge));
         Assert.DoesNotContain("xxxx", exception.Message, StringComparison.Ordinal);
         Assert.Equal("password", exception.ParamName);
     }
@@ -202,7 +202,7 @@ public sealed class StrengthTests
     internal void MalformedUtf16IsRejected()
     {
         string[] malformed = ["abc" + (char)0xD800 + "def", (char)0xDC00 + "abc", "abc" + (char)0xD800, "ab" + (char)0xDC00 + (char)0xD800];
-        foreach (string password in malformed)
+        foreach (var password in malformed)
         {
             Assert.Throws<ArgumentException>(() => PasswordToolkit.MeasureStrength(password));
         }
@@ -211,7 +211,7 @@ public sealed class StrengthTests
     [Fact]
     internal void ResultsNeverRenderThePasswordOrTheEntropy()
     {
-        PasswordStrengthResult result = PasswordToolkit.MeasureStrength("MySecretValue#2024");
+        var result = PasswordToolkit.MeasureStrength("MySecretValue#2024");
 
         Assert.Equal(result.Strength.ToString(), result.ToString());
         Assert.DoesNotContain("Secret", result.ToString(), StringComparison.OrdinalIgnoreCase);

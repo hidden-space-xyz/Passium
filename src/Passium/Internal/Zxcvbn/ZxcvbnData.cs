@@ -37,11 +37,11 @@ internal sealed class ZxcvbnData
         Graphs = graphs;
         _isDiceware = new bool[dictionaryNames.Count + 1];
         _isWordSequence = new bool[dictionaryNames.Count + 1];
-        for (int d = 0; d <= dictionaryNames.Count; d++)
+        for (var d = 0; d <= dictionaryNames.Count; d++)
         {
-            string dictionaryName = GetDictionaryName(d);
+            var dictionaryName = GetDictionaryName(d);
             _isDiceware[d] = IsDictionaryNamed(dictionaryName, "diceware");
-            foreach (string name in WordSequenceNames)
+            foreach (var name in WordSequenceNames)
             {
                 _isWordSequence[d] |= IsDictionaryNamed(dictionaryName, name);
             }
@@ -62,7 +62,7 @@ internal sealed class ZxcvbnData
     {
         ArgumentNullException.ThrowIfNull(raw);
         var graphs = new AdjacencyGraph[raw.Graphs.Count];
-        for (int g = 0; g < graphs.Length; g++)
+        for (var g = 0; g < graphs.Length; g++)
         {
             graphs[g] = new AdjacencyGraph(raw.Graphs[g]);
         }
@@ -82,7 +82,7 @@ internal sealed class ZxcvbnData
 
     private static ZxcvbnData LoadEmbedded()
     {
-        byte[] payload = EmbeddedData.LoadVerifiedPayload(
+        var payload = EmbeddedData.LoadVerifiedPayload(
             EmbeddedData.ZxcvbnResourceName,
             EmbeddedResourceDigests.Zxcvbn,
             ZxcvbnDataFormat.Kind);

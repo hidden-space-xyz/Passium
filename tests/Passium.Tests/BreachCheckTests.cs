@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Compression;
 using System.Net;
-using System.Net.Security;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -25,10 +24,10 @@ public sealed class BreachCheckTests
     {
         var handler = new FakeHandler(_ => Ok($"{PasswordSuffix}:9659365\r\n{OtherSuffix}:0\r\n"));
 
-        BreachStatus status = await CheckAsync(handler, "password");
+        var status = await CheckAsync(handler, "password");
 
         Assert.Equal(BreachStatus.Breached, status);
-        HttpRequestMessage request = Assert.Single(handler.Requests);
+        var request = Assert.Single(handler.Requests);
         Assert.Equal(HttpMethod.Get, request.Method);
         Assert.Equal("https://api.pwnedpasswords.com/range/5BAA6", request.RequestUri!.AbsoluteUri);
         Assert.Equal("true", Assert.Single(request.Headers.GetValues("Add-Padding")));
@@ -93,7 +92,7 @@ public sealed class BreachCheckTests
     [Fact]
     internal async Task OversizedResponsesFailClosed()
     {
-        byte[] body = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat($"{OtherSuffix}:1\r\n", (PwnedPasswordsClient.MaxResponseBytes / 39) + 1)));
+        var body = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat($"{OtherSuffix}:1\r\n", (PwnedPasswordsClient.MaxResponseBytes / 39) + 1)));
         var handler = new FakeHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new UnknownLengthStream(body)) });
 
         Assert.Equal(BreachStatus.Unavailable, await CheckAsync(handler, "password"));
@@ -102,8 +101,8 @@ public sealed class BreachCheckTests
     [Fact]
     internal async Task ResponsesUpToTheSizeLimitAreRead()
     {
-        string padding = string.Concat(Enumerable.Repeat($"{OtherSuffix}:1\r\n", (PwnedPasswordsClient.MaxResponseBytes / 39) - 1));
-        byte[] body = Encoding.ASCII.GetBytes(padding + $"{PasswordSuffix}:2");
+        var padding = string.Concat(Enumerable.Repeat($"{OtherSuffix}:1\r\n", (PwnedPasswordsClient.MaxResponseBytes / 39) - 1));
+        var body = Encoding.ASCII.GetBytes(padding + $"{PasswordSuffix}:2");
         var handler = new FakeHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new UnknownLengthStream(body)) });
 
         Assert.Equal(BreachStatus.Breached, await CheckAsync(handler, "password"));
@@ -169,7 +168,7 @@ public sealed class BreachCheckTests
         });
         var client = new PwnedPasswordsClient(new HttpClient(handler), PwnedPasswordsClient.DefaultTimeout);
 
-        OperationCanceledException exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.CheckAsync("password", cts.Token));
+        var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.CheckAsync("password", cts.Token));
         Assert.Equal(cts.Token, exception.CancellationToken);
     }
 
@@ -181,7 +180,7 @@ public sealed class BreachCheckTests
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
 
-        Task<BreachStatus> check = client.CheckAsync("password", cts.Token);
+        var check = client.CheckAsync("password", cts.Token);
 
         Assert.True(check.IsCanceled);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => check);
@@ -220,8 +219,8 @@ public sealed class BreachCheckTests
     [Fact]
     internal async Task DecomposedPasswordsAreCheckedInBothForms()
     {
-        string canonical = Sha1Hex("café");
-        string raw = Sha1Hex("café");
+        var canonical = Sha1Hex("café");
+        var raw = Sha1Hex("café");
         var handler = new FakeHandler(request => IsFor(request, raw) ? Ok($"{raw[5..]}:4") : Ok($"{OtherSuffix}:1"));
 
         Assert.Equal(BreachStatus.Breached, await CheckAsync(handler, "café"));
@@ -232,7 +231,7 @@ public sealed class BreachCheckTests
     [Fact]
     internal async Task ABreachedCanonicalFormStopsTheCheck()
     {
-        string canonical = Sha1Hex("café");
+        var canonical = Sha1Hex("café");
         var handler = new FakeHandler(_ => Ok($"{canonical[5..]}:4"));
 
         Assert.Equal(BreachStatus.Breached, await CheckAsync(handler, "café"));
@@ -243,7 +242,7 @@ public sealed class BreachCheckTests
     [Fact]
     internal async Task AnUnavailableFormMakesTheResultUnavailable()
     {
-        string raw = Sha1Hex("café");
+        var raw = Sha1Hex("café");
         var canonicalFails = new FakeHandler(request => IsFor(request, raw) ? Ok($"{OtherSuffix}:1") : new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
         var rawFails = new FakeHandler(request => IsFor(request, raw) ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : Ok($"{OtherSuffix}:1"));
 
@@ -272,14 +271,14 @@ public sealed class BreachCheckTests
     [InlineData(41)]
     internal void Sha1HexRequiresAnExactlySizedBuffer(int length)
     {
-        char[] hex = new char[length];
+        var hex = new char[length];
         Assert.Throws<InvalidOperationException>(() => PwnedPasswordsClient.ComputeSha1Hex("password", hex));
     }
 
     [Fact]
     internal void Sha1HexRejectsMalformedUtf16()
     {
-        char[] hex = new char[40];
+        var hex = new char[40];
         Assert.Throws<ArgumentException>(() => PwnedPasswordsClient.ComputeSha1Hex("pass" + (char)0xD800, hex));
     }
 
@@ -290,12 +289,12 @@ public sealed class BreachCheckTests
         Assert.Same(PwnedPasswordsClient.Shared, PwnedPasswordsClient.Shared);
         Assert.Throws<ArgumentNullException>(() => new PwnedPasswordsClient(null!, PwnedPasswordsClient.DefaultTimeout));
 
-        using SocketsHttpHandler handler = PwnedPasswordsClient.CreateHandler();
+        using var handler = PwnedPasswordsClient.CreateHandler();
         Assert.False(handler.AllowAutoRedirect);
         Assert.False(handler.UseCookies);
         Assert.Null(handler.ActivityHeadersPropagator);
         Assert.Equal(PwnedPasswordsClient.DefaultTimeout, handler.ConnectTimeout);
-        SslClientAuthenticationOptions tls = handler.SslOptions;
+        var tls = handler.SslOptions;
         Assert.Equal(SslProtocols.Tls12 | SslProtocols.Tls13, tls.EnabledSslProtocols);
         Assert.Equal(X509RevocationMode.Online, tls.CertificateRevocationCheckMode);
         Assert.Equal("https", PwnedPasswordsClient.RangeAddress.Scheme);
@@ -309,7 +308,7 @@ public sealed class BreachCheckTests
 
     private static string Sha1Hex(string password)
     {
-        char[] hex = new char[40];
+        var hex = new char[40];
         PwnedPasswordsClient.ComputeSha1Hex(password, hex);
         return new string(hex);
     }

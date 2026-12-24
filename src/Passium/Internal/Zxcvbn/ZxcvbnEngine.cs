@@ -19,8 +19,8 @@ internal sealed partial class ZxcvbnEngine
     public ZxcvbnAnalysis Analyze(ReadOnlySpan<char> password, int referenceYear, UserInputIndex? userInputs = null)
     {
         var context = new AnalysisContext(referenceYear, userInputs);
-        List<ZxcvbnMatch> matches = Omnimatch(password, context);
-        ScoredSequence scored = MostGuessableMatchSequence(password, matches, context, excludeAdditive: false);
+        var matches = Omnimatch(password, context);
+        var scored = MostGuessableMatchSequence(password, matches, context, excludeAdditive: false);
         return new ZxcvbnAnalysis(scored.Guesses, ZxcvbnMath.Log10(scored.Guesses), ZxcvbnMath.GuessesToScore(scored.Guesses), scored.Sequence);
     }
 

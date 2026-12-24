@@ -39,8 +39,8 @@ public sealed class ZxcvbnEngineTests
     [InlineData((char)0xFEFF)]
     internal void JavaScriptWhitespaceSeparatesDates(char separator)
     {
-        string password = "13" + separator + "03" + separator + "1997";
-        ZxcvbnMatch date = Assert.Single(WholeDateMatches(password));
+        var password = "13" + separator + "03" + separator + "1997";
+        var date = Assert.Single(WholeDateMatches(password));
         Assert.Equal(separator, date.Separator);
         Assert.Equal((1997, 3, 13), (date.Year, date.Month, date.Day));
     }
@@ -56,7 +56,7 @@ public sealed class ZxcvbnEngineTests
     [InlineData('a')]
     internal void OtherCharactersDoNotSeparateDates(char separator)
     {
-        string password = "13" + separator + "03" + separator + "1997";
+        var password = "13" + separator + "03" + separator + "1997";
         Assert.Empty(WholeDateMatches(password));
     }
 
@@ -70,16 +70,16 @@ public sealed class ZxcvbnEngineTests
     [Fact]
     internal void LowercasingFollowsJavaScriptWithoutChangingTheLength()
     {
-        string source = string.Concat("A", (char)0x0130, (char)0x00C9, (char)0x03A3, char.ConvertFromUtf32(0x10400), (char)0xD800, "x", (char)0xDC00);
-        char[] lower = new char[source.Length];
+        var source = string.Concat("A", (char)0x0130, (char)0x00C9, (char)0x03A3, char.ConvertFromUtf32(0x10400), (char)0xD800, "x", (char)0xDC00);
+        var lower = new char[source.Length];
         JsText.ToLowerSameLength(source, lower);
-        string expected = string.Concat("a", "i", (char)0x00E9, (char)0x03C3, char.ConvertFromUtf32(0x10428), (char)0xD800, "x", (char)0xDC00);
+        var expected = string.Concat("a", "i", (char)0x00E9, (char)0x03C3, char.ConvertFromUtf32(0x10428), (char)0xD800, "x", (char)0xDC00);
         Assert.Equal(expected, new string(lower));
 
-        char[] full = new char[JsText.FullLowerLength(source)];
+        var full = new char[JsText.FullLowerLength(source)];
         Assert.Equal(source.Length + 1, JsText.ToLowerFull(source, full));
         Assert.Equal(string.Concat("ai", (char)0x0307), new string(full, 0, 3));
-        char[] plain = new char[3];
+        var plain = new char[3];
         Assert.Equal(3, JsText.ToLowerFull("ABC", plain));
         Assert.Equal("abc", new string(plain));
     }
@@ -87,7 +87,7 @@ public sealed class ZxcvbnEngineTests
     [Fact]
     internal void CodePointsCountSurrogatePairsOnce()
     {
-        string pair = char.ConvertFromUtf32(0x1F600);
+        var pair = char.ConvertFromUtf32(0x1F600);
         Assert.Equal(3, JsText.CountCodePoints("a" + pair + "b"));
         Assert.Equal(2, JsText.CountCodePoints(string.Concat((char)0xDC00, (char)0xD800)));
         Assert.Equal(0x1F600, JsText.CodePointAt(pair, 0));
@@ -152,7 +152,7 @@ public sealed class ZxcvbnEngineTests
     [Fact]
     internal void CapitalIWithDotIsExpandedForL33tEstimates()
     {
-        ZxcvbnAnalysis analysis = Engine.Analyze(string.Concat((char)0x0130, "l0v", (char)0x0130, "ng"), ReferenceYear);
+        var analysis = Engine.Analyze(string.Concat((char)0x0130, "l0v", (char)0x0130, "ng"), ReferenceYear);
         Assert.True(analysis.Guesses > 0);
         Assert.NotEmpty(analysis.Sequence);
     }
@@ -160,13 +160,13 @@ public sealed class ZxcvbnEngineTests
     [Fact]
     internal void VeryLongUnmatchedInputsSaturateInsteadOfOverflowing()
     {
-        string password = string.Concat(Enumerable.Range(0, 320).Select(k => (char)(0xA000 + (k * 7 % 1165))));
-        ZxcvbnAnalysis analysis = Engine.Analyze(password, ReferenceYear);
+        var password = string.Concat(Enumerable.Range(0, 320).Select(k => (char)(0xA000 + (k * 7 % 1165))));
+        var analysis = Engine.Analyze(password, ReferenceYear);
 
         Assert.Equal(double.MaxValue, analysis.Guesses);
         Assert.True(double.IsFinite(analysis.GuessesLog10));
         Assert.Equal(PasswordStrength.VeryStrong, analysis.Score);
-        ZxcvbnMatch match = Assert.Single(analysis.Sequence);
+        var match = Assert.Single(analysis.Sequence);
         Assert.Equal(ZxcvbnPattern.Bruteforce, match.Pattern);
         Assert.Equal(password.Length, match.Length);
     }
@@ -174,7 +174,7 @@ public sealed class ZxcvbnEngineTests
     [Fact]
     internal void EmptyPasswordsTakeOneGuess()
     {
-        ZxcvbnAnalysis analysis = Engine.Analyze(string.Empty, ReferenceYear);
+        var analysis = Engine.Analyze(string.Empty, ReferenceYear);
         Assert.Equal(1, analysis.Guesses);
         Assert.Equal(0, analysis.GuessesLog10);
         Assert.Empty(analysis.Sequence);
@@ -189,7 +189,7 @@ public sealed class ZxcvbnEngineTests
     [InlineData("salasana")]
     internal void WordsOfEveryLanguageAreDictionaryMatches(string password)
     {
-        ZxcvbnAnalysis analysis = Engine.Analyze(password, ReferenceYear);
+        var analysis = Engine.Analyze(password, ReferenceYear);
         Assert.True(analysis.Score <= PasswordStrength.Weak, password);
         Assert.Contains(analysis.Sequence, m => m.Pattern == ZxcvbnPattern.Dictionary);
     }

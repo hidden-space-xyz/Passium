@@ -15,7 +15,7 @@ internal static class PasswordGenerator
     public static SecurePassword Generate(int length, CharacterSets characterSets)
     {
         Span<char> alphabetBuffer = stackalloc char[MaxAlphabetLength];
-        ReadOnlySpan<char> alphabet = BuildAlphabet(characterSets, alphabetBuffer);
+        var alphabet = BuildAlphabet(characterSets, alphabetBuffer);
         var password = new SecurePassword(length);
         try
         {
@@ -37,7 +37,7 @@ internal static class PasswordGenerator
 
     internal static ReadOnlySpan<char> BuildAlphabet(CharacterSets characterSets, Span<char> destination)
     {
-        int length = 0;
+        var length = 0;
         length += Append(characterSets, CharacterSets.Lowercase, LowercaseCharacters, destination[length..]);
         length += Append(characterSets, CharacterSets.Uppercase, UppercaseCharacters, destination[length..]);
         length += Append(characterSets, CharacterSets.Digits, DigitCharacters, destination[length..]);
@@ -47,9 +47,9 @@ internal static class PasswordGenerator
 
     internal static void Fill(Span<char> destination, ReadOnlySpan<char> alphabet, Span<byte> random)
     {
-        int acceptedLimit = 256 - (256 % alphabet.Length);
-        int position = random.Length;
-        for (int k = 0; k < destination.Length; k++)
+        var acceptedLimit = 256 - (256 % alphabet.Length);
+        var position = random.Length;
+        for (var k = 0; k < destination.Length; k++)
         {
             int value;
             do
@@ -70,8 +70,8 @@ internal static class PasswordGenerator
 
     internal static bool ContainsEverySet(ReadOnlySpan<char> password, CharacterSets characterSets)
     {
-        CharacterSets found = CharacterSets.None;
-        foreach (char c in password)
+        var found = CharacterSets.None;
+        foreach (var c in password)
         {
             found |= Classify(c);
         }
