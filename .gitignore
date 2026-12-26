@@ -305,6 +305,3 @@ FodyWeavers.xsd
 example
 
 .claude/settings.local.json
-
-data/generated/
-data/sources/

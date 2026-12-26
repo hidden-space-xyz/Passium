@@ -52,9 +52,6 @@ enough, generates one that nobody can predict.
 - **Zero dependencies** — No NuGet packages; trimmable, AOT-compatible and thread-safe
 - **Free and open source** — Forever
 
-[docs/how-it-works.md](docs/how-it-works.md) explains how the strength is computed, the parity with zxcvbn, the
-breach check, the generator, the standards mapping and the benchmark figures.
-
 ## Getting started
 
 Packages are published to the GitHub Packages NuGet feed, not to nuget.org. GitHub Packages asks for credentials

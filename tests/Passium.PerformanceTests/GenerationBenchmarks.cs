@@ -1,6 +1,6 @@
 using BenchmarkDotNet.Attributes;
 
-namespace Passium.Benchmarks;
+namespace Passium.PerformanceTests;
 
 /// <summary>Measures the time and memory of <see cref="PasswordToolkit.Generate(int, CharacterSets)"/>.</summary>
 [MemoryDiagnoser]

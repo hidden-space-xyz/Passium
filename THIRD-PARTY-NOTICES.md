@@ -8,7 +8,7 @@ accompany every copy of Passium.
 
 Passium's strength estimator is a C# port of `@zxcvbn-ts/core` 4.3.0, which descends from Dropbox's zxcvbn,
 and the embedded resource `src/Passium/Data/zxcvbn.bin` contains the dictionaries and keyboard adjacency graphs of
-the 24 zxcvbn-ts language packages listed in `data/SOURCES.md`.
+the 24 zxcvbn-ts language packages listed in `scripts/fetch-sources.ps1`.
 
 Source: https://github.com/zxcvbn-ts/zxcvbn (commit f85444e5abd102b197bd2959880766de8dbaab3e) and the npm packages
 `@zxcvbn-ts/core@4.3.0` and `@zxcvbn-ts/language-*`.

@@ -2,23 +2,20 @@
 
 This guide covers the repository layout, local setup, commands, tests, pull requests and the
 [architecture](#architecture); read the latter before changing the public API or the estimator. Coding
-conventions live in [AGENTS.md](AGENTS.md), the release pipeline in
-[.github/workflows/README.md](.github/workflows/README.md), and the design of each operation in
-[docs/how-it-works.md](docs/how-it-works.md).
+conventions live in [AGENTS.md](AGENTS.md) and the release pipeline in
+[.github/workflows/README.md](.github/workflows/README.md).
 
 ## Repository layout
 
 ```text
 Passium/
-├── src/Passium/               Library: PasswordToolkit, its parameter and result types and Internal
-├── src/Passium/Data/          Embedded zxcvbn dictionaries, verified by SHA-256
-├── src/Passium.DataBuilder/   Builder of the embedded data, not shipped
-├── tests/Passium.Tests/       xUnit suite: strength, breach check, generator, internals and zxcvbn parity
-├── tests/Passium.Benchmarks/  BenchmarkDotNet measurements
-├── scripts/                   Coverage gate, zxcvbn parity scripts and the reproducible data pipeline
-├── data/                      Pinned inputs and the hashes of every generated artifact
-├── docs/                      How Passium works
-└── .github/workflows/         CI, CodeQL and release pipelines
+├── src/Passium/                     Library: PasswordToolkit, its parameter and result types and Internal
+├── src/Passium/Data/                Embedded zxcvbn dictionaries, verified by SHA-256
+├── src/Passium.DataBuilder/         Builder of the embedded data, not shipped
+├── tests/Passium.Tests/             xUnit suite: strength, breach check, generator, internals and zxcvbn parity
+├── tests/Passium.PerformanceTests/  BenchmarkDotNet measurements
+├── scripts/                         Coverage gate, zxcvbn parity scripts and the reproducible data pipeline
+└── .github/workflows/               CI, CodeQL and release pipelines
 ```
 
 ## Prerequisites
@@ -58,15 +55,15 @@ unattended on CI: no test depends on wall-clock timing, the network or a specifi
 
 ### Performance tests
 
-`dotnet run -c Release --project tests/Passium.Benchmarks` runs the benchmarks whose figures
-[docs/how-it-works.md](docs/how-it-works.md#performance) shows.
+`dotnet run -c Release --project tests/Passium.PerformanceTests` measures the time and memory of strength
+measurement and generation with BenchmarkDotNet.
 
 ## Regenerating the embedded data
 
-`pwsh scripts/build-data.ps1` regenerates the embedded data byte for byte from the sources pinned in
-[data/SOURCES.md](data/SOURCES.md), along with its digest and the parity vectors. When the data changes, update
-`data/SOURCES.md`, the figures in `docs/how-it-works.md` and `README.md`, and `THIRD-PARTY-NOTICES.md` in the same
-change.
+`pwsh scripts/build-data.ps1` regenerates the embedded data byte for byte from the sources pinned by
+SHA-256 in [scripts/fetch-sources.ps1](scripts/fetch-sources.ps1), along with its digest and the parity vectors.
+Downloads and intermediate files go to `artifacts/`. When the data changes, update the figures in `README.md` and
+`THIRD-PARTY-NOTICES.md` in the same change.
 
 ## Pull requests
 

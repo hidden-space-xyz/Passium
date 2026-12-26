@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [string]$Destination = (Join-Path $PSScriptRoot '..' 'data' 'sources')
+    [string]$Destination = (Join-Path $PSScriptRoot '..' 'artifacts' 'sources')
 )
 
 $ErrorActionPreference = 'Stop'

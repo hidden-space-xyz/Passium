@@ -4,7 +4,7 @@
     <Project Path="src/Passium.DataBuilder/Passium.DataBuilder.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/Passium.Benchmarks/Passium.Benchmarks.csproj" />
+    <Project Path="tests/Passium.PerformanceTests/Passium.PerformanceTests.csproj" />
     <Project Path="tests/Passium.Tests/Passium.Tests.csproj" />
   </Folder>
 </Solution>

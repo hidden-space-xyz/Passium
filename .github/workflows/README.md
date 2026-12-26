@@ -25,8 +25,8 @@ whitespace formatting. NuGet packages are cached by the hash of `Directory.Packa
 files and the local tool manifest.
 
 Coverage of the `Passium` library assembly is required to stay at or above 95% for lines, branches and
-methods, enforced by [`scripts/check-coverage.cs`](../../scripts/check-coverage.cs). The benchmarks and
-the data builder are not measured. The exact filter lives in
+methods, enforced by [`scripts/check-coverage.cs`](../../scripts/check-coverage.cs). The
+performance tests and the data builder are not measured. The exact filter lives in
 [`tests/Passium.Tests/CodeCoverage.config`](../../tests/Passium.Tests/CodeCoverage.config).
 
 ## CodeQL

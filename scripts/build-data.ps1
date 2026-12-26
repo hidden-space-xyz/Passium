@@ -6,8 +6,8 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $root = Resolve-Path (Join-Path $PSScriptRoot '..')
-$sources = Join-Path $root 'data' 'sources'
-$generated = Join-Path $root 'data' 'generated'
+$sources = Join-Path $root 'artifacts' 'sources'
+$generated = Join-Path $root 'artifacts' 'generated'
 $modules = Join-Path $sources 'zxcvbn-ts' 'node_modules'
 $dataDir = Join-Path $root 'src' 'Passium' 'Data'
 

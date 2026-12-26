@@ -36,8 +36,7 @@ Applications remain responsible for:
 
 Even the entropy estimate is password-derived, so do not log results. Pass passwords as a `ReadOnlySpan<char>` over
 an array you clear yourself or a `SecurePassword`; a `string` cannot be erased. The limits and choices follow NIST
-SP 800-63B-4 and OWASP ASVS 5.0, mapped requirement by requirement in
-[docs/how-it-works.md](docs/how-it-works.md#standards-mapping).
+SP 800-63B-4 and OWASP ASVS 5.0.
 
 ### Limits
 
