@@ -7,7 +7,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Passium.Internal;
 
-namespace Passium.Tests;
+namespace Passium.UnitTests;
 
 /// <summary>
 /// Unit tests for <see cref="PasswordToolkit.CheckBreachAsync(ReadOnlySpan{char}, CancellationToken)"/> and the

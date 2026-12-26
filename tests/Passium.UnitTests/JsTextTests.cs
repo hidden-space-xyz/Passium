@@ -1,6 +1,6 @@
 using Passium.Internal.Zxcvbn;
 
-namespace Passium.Tests;
+namespace Passium.UnitTests;
 
 /// <summary>
 /// Tests for <see cref="JsText"/>: the Greek final sigma rule of JavaScript lowercasing, which decides how user inputs and

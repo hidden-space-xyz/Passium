@@ -5,6 +5,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Passium.PerformanceTests/Passium.PerformanceTests.csproj" />
-    <Project Path="tests/Passium.Tests/Passium.Tests.csproj" />
+    <Project Path="tests/Passium.UnitTests/Passium.UnitTests.csproj" />
   </Folder>
 </Solution>

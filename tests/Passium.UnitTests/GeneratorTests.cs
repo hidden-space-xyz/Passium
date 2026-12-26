@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using Passium.Internal;
 
-namespace Passium.Tests;
+namespace Passium.UnitTests;
 
 /// <summary>
 /// Unit tests for <see cref="PasswordToolkit.Generate(int, CharacterSets)"/> and <see cref="SecurePassword"/>:

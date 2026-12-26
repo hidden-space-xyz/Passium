@@ -12,7 +12,7 @@ Passium/
 ├── src/Passium/                     Library: PasswordToolkit, its parameter and result types and Internal
 ├── src/Passium/Data/                Embedded zxcvbn dictionaries, verified by SHA-256
 ├── src/Passium.DataBuilder/         Builder of the embedded data, not shipped
-├── tests/Passium.Tests/             xUnit suite: strength, breach check, generator, internals and zxcvbn parity
+├── tests/Passium.UnitTests/         xUnit suite: strength, breach check, generator, internals and zxcvbn parity
 ├── tests/Passium.PerformanceTests/  BenchmarkDotNet measurements
 ├── scripts/                         Coverage gate, zxcvbn parity scripts and the reproducible data pipeline
 └── .github/workflows/               CI, CodeQL and release pipelines
@@ -89,7 +89,7 @@ These are the local equivalents of the gate that runs on `master` before every r
 dotnet restore Passium.slnx
 dotnet tool restore
 dotnet build Passium.slnx --configuration Release --no-restore
-dotnet test tests/Passium.Tests/Passium.Tests.csproj --configuration Release --no-build --no-restore --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --coverage-settings tests/Passium.Tests/CodeCoverage.config --results-directory TestResults/coverage
+dotnet test tests/Passium.UnitTests/Passium.UnitTests.csproj --configuration Release --no-build --no-restore --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --coverage-settings tests/Passium.UnitTests/CodeCoverage.config --results-directory TestResults/coverage
 dotnet reportgenerator "-reports:TestResults/coverage/*.cobertura.xml" -targetdir:TestResults/coverage/report "-reporttypes:JsonSummary;Html"
 dotnet run --file scripts/check-coverage.cs -- TestResults/coverage/report/Summary.json 95
 dotnet format whitespace Passium.slnx --verify-no-changes

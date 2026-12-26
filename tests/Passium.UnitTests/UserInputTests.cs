@@ -1,6 +1,6 @@
 using Passium.Internal.Zxcvbn;
 
-namespace Passium.Tests;
+namespace Passium.UnitTests;
 
 /// <summary>
 /// Tests for the user inputs of <see cref="PasswordToolkit.MeasureStrength(ReadOnlySpan{char}, ReadOnlySpan{string})"/>:

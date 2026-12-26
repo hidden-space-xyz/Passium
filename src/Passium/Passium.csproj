@@ -23,7 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Passium.Tests" />
+    <InternalsVisibleTo Include="Passium.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>

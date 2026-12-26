@@ -2,7 +2,7 @@ using Passium.Internal;
 using Passium.Internal.Text;
 using Passium.Internal.Zxcvbn;
 
-namespace Passium.Tests;
+namespace Passium.UnitTests;
 
 /// <summary>
 /// Unit tests for the internal building blocks: keyboard-layout transliteration, Latin diacritic folding, score

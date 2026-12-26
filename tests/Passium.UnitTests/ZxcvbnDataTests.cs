@@ -1,6 +1,6 @@
 using Passium.Internal.Zxcvbn;
 
-namespace Passium.Tests;
+namespace Passium.UnitTests;
 
 /// <summary>
 /// Unit tests for the zxcvbn dictionaries and keyboard graphs: the sorted word index and its order-preserving unit

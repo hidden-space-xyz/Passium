@@ -1,6 +1,6 @@
 using Passium.Internal.Zxcvbn;
 
-namespace Passium.Tests;
+namespace Passium.UnitTests;
 
 /// <summary>
 /// Unit tests for internal zxcvbn engine behaviour that the reference vectors do not pin down: JavaScript whitespace as a

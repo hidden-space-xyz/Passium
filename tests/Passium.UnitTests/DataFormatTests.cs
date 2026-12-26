@@ -3,7 +3,7 @@ using System.Text;
 using Passium.Internal.Data;
 using Passium.Internal.Zxcvbn;
 
-namespace Passium.Tests;
+namespace Passium.UnitTests;
 
 /// <summary>
 /// Unit tests for the binary data layer: the payload writer and reader, the compressed container, embedded resource

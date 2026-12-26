@@ -26,5 +26,5 @@ if ($LASTEXITCODE -ne 0) { throw 'zxcvbn data build failed' }
 dotnet $builder digests --zxcvbn (Join-Path $dataDir 'zxcvbn.bin') --out (Join-Path $root 'src' 'Passium' 'Internal' 'Data' 'EmbeddedResourceDigests.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Digest generation failed' }
 
-node (Join-Path $PSScriptRoot 'parity' 'generate-vectors.mjs') $modules (Join-Path $root 'tests' 'Passium.Tests' 'Vectors' 'zxcvbn-ts-4.3.0-vectors.json') 4000
+node (Join-Path $PSScriptRoot 'parity' 'generate-vectors.mjs') $modules (Join-Path $root 'tests' 'Passium.UnitTests' 'Vectors' 'zxcvbn-ts-4.3.0-vectors.json') 4000
 if ($LASTEXITCODE -ne 0) { throw 'Vector generation failed' }

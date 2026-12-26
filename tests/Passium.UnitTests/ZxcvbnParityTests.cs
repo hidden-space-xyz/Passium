@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Passium.Internal.Zxcvbn;
 
-namespace Passium.Tests;
+namespace Passium.UnitTests;
 
 /// <summary>
 /// Parity tests that replay the zxcvbn-ts 4.3.0 reference vectors, computed with every language package, through the
