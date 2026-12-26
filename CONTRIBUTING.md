@@ -10,15 +10,15 @@ conventions live in [AGENTS.md](AGENTS.md), the release pipeline in
 
 ```text
 Passium/
-├── src/Passium/                    Library: PasswordToolkit, its parameter and result types and Internal
-├── src/Passium/Data/               Embedded zxcvbn dictionaries, verified by SHA-256
-├── tests/Passium.Tests/            xUnit suite: strength, breach check, generator, internals and zxcvbn parity
-├── benchmarks/Passium.Benchmarks/  BenchmarkDotNet measurements
-├── tools/                          Data builder, zxcvbn parity scripts and the reproducible data pipeline
-├── data/                           Pinned inputs and the hashes of every generated artifact
-├── docs/                           How Passium works
-├── scripts/                        Coverage gate
-└── .github/workflows/              CI, CodeQL and release pipelines
+├── src/Passium/               Library: PasswordToolkit, its parameter and result types and Internal
+├── src/Passium/Data/          Embedded zxcvbn dictionaries, verified by SHA-256
+├── src/Passium.DataBuilder/   Builder of the embedded data, not shipped
+├── tests/Passium.Tests/       xUnit suite: strength, breach check, generator, internals and zxcvbn parity
+├── tests/Passium.Benchmarks/  BenchmarkDotNet measurements
+├── scripts/                   Coverage gate, zxcvbn parity scripts and the reproducible data pipeline
+├── data/                      Pinned inputs and the hashes of every generated artifact
+├── docs/                      How Passium works
+└── .github/workflows/         CI, CodeQL and release pipelines
 ```
 
 ## Prerequisites
@@ -48,7 +48,7 @@ Local packages are versioned `0.0.0-local`. Release packages come only from the
 | `dotnet test Passium.slnx`                                                          | Run the complete test suite                                   |
 | `dotnet pack src/Passium/Passium.csproj --configuration Release --output artifacts` | Create a local package                                        |
 | `dotnet format whitespace Passium.slnx`                                             | Format the code                                               |
-| `pwsh tools/build-data.ps1`                                                         | Regenerate the embedded data                                  |
+| `pwsh scripts/build-data.ps1`                                                       | Regenerate the embedded data                                  |
 
 ## Tests
 
@@ -58,12 +58,12 @@ unattended on CI: no test depends on wall-clock timing, the network or a specifi
 
 ### Performance tests
 
-`dotnet run -c Release --project benchmarks/Passium.Benchmarks` runs the benchmarks whose figures
+`dotnet run -c Release --project tests/Passium.Benchmarks` runs the benchmarks whose figures
 [docs/how-it-works.md](docs/how-it-works.md#performance) shows.
 
 ## Regenerating the embedded data
 
-`pwsh tools/build-data.ps1` regenerates the embedded data byte for byte from the sources pinned in
+`pwsh scripts/build-data.ps1` regenerates the embedded data byte for byte from the sources pinned in
 [data/SOURCES.md](data/SOURCES.md), along with its digest and the parity vectors. When the data changes, update
 `data/SOURCES.md`, the figures in `docs/how-it-works.md` and `README.md`, and `THIRD-PARTY-NOTICES.md` in the same
 change.
@@ -115,5 +115,5 @@ implementation:
 | `PasswordGenerator`    | Random generation with rejection sampling                                               |
 | `SensitiveBuffer`      | Pinned memory that is zeroed after use                                                  |
 
-`tools/Passium.DataBuilder` rebuilds the embedded dictionaries. It links the data-format sources from the library
+`src/Passium.DataBuilder` rebuilds the embedded dictionaries. It links the data-format sources from the library
 instead of referencing it, so both always read and write the same format.
