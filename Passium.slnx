@@ -1,7 +1,6 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Passium/Passium.csproj" />
-    <Project Path="src/Passium.DataBuilder/Passium.DataBuilder.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Passium.PerformanceTests/Passium.PerformanceTests.csproj" />

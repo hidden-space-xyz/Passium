@@ -12,7 +12,6 @@ internal struct WordRange
 internal sealed class WordIndex
 {
     public const int MaxEncodedWordLength = byte.MaxValue;
-    public const int MaxDictionaries = ushort.MaxValue;
 
     private const int FirstByteTableLength = 257;
 
@@ -44,8 +43,6 @@ internal sealed class WordIndex
     }
 
     public int Count => _wordStart.Length - 1;
-
-    public int HitCount => _hitRank.Length;
 
     public WordRange All => new() { Lo = 0, Hi = Count, ByteDepth = 0 };
 
@@ -113,77 +110,6 @@ internal sealed class WordIndex
         c = (char)unit;
         position += 3;
         return true;
-    }
-
-    public static WordIndex Build(IReadOnlyList<IReadOnlyList<string>> lists)
-    {
-        ArgumentNullException.ThrowIfNull(lists);
-        if (lists.Count > MaxDictionaries)
-        {
-            throw new ArgumentException("Too many dictionaries.", nameof(lists));
-        }
-
-        var hitsByWord = new Dictionary<string, List<(ushort Dictionary, int Rank)>>(StringComparer.Ordinal);
-        for (var d = 0; d < lists.Count; d++)
-        {
-            var words = lists[d];
-            for (var r = 0; r < words.Count; r++)
-            {
-                var word = words[r];
-                if (word.Length == 0)
-                {
-                    continue;
-                }
-
-                if (!hitsByWord.TryGetValue(word, out var hits))
-                {
-                    hits = new List<(ushort Dictionary, int Rank)>(1);
-                    hitsByWord.Add(word, hits);
-                }
-
-                if (hits.Count > 0 && hits[^1].Dictionary == d)
-                {
-                    hits[^1] = ((ushort)d, r + 1);
-                }
-                else
-                {
-                    hits.Add(((ushort)d, r + 1));
-                }
-            }
-        }
-
-        string[] sorted = [.. hitsByWord.Keys];
-        Array.Sort(sorted, StringComparer.Ordinal);
-        var bytes = new List<byte>(sorted.Length * 8);
-        var wordStart = new int[sorted.Length + 1];
-        var hitStart = new int[sorted.Length + 1];
-        var hitDictionary = new List<ushort>(sorted.Length);
-        var hitRank = new List<int>(sorted.Length);
-        Span<byte> encoded = stackalloc byte[3];
-        for (var w = 0; w < sorted.Length; w++)
-        {
-            wordStart[w] = bytes.Count;
-            hitStart[w] = hitRank.Count;
-            foreach (var c in sorted[w])
-            {
-                bytes.AddRange(encoded[..Encode(c, encoded)]);
-            }
-
-            if (bytes.Count - wordStart[w] > MaxEncodedWordLength)
-            {
-                throw new ArgumentException("A dictionary word is too long.", nameof(lists));
-            }
-
-            foreach (var (dictionary, rank) in hitsByWord[sorted[w]])
-            {
-                hitDictionary.Add(dictionary);
-                hitRank.Add(rank);
-            }
-        }
-
-        wordStart[sorted.Length] = bytes.Count;
-        hitStart[sorted.Length] = hitRank.Count;
-        return new WordIndex([.. bytes], wordStart, hitStart, [.. hitDictionary], [.. hitRank]);
     }
 
     public ReadOnlySpan<byte> GetEncodedWord(int word) => _bytes.AsSpan(_wordStart[word], _wordStart[word + 1] - _wordStart[word]);

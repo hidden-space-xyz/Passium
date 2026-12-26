@@ -1,4 +1,5 @@
 using Passium.Internal.Zxcvbn;
+using Passium.UnitTests.DataWriters;
 
 namespace Passium.UnitTests;
 
@@ -28,15 +29,13 @@ public sealed class ZxcvbnDataTests
     [Fact]
     internal void WordIndexKeepsDictionaryOrderAndTheLastRankOfDuplicates()
     {
-        var index = WordIndex.Build([["alpha", "beta", "alpha", string.Empty], ["beta"]]);
+        var index = WordIndexBuilder.Build([["alpha", "beta", "alpha", string.Empty], ["beta"]]);
         Assert.Equal(2, index.Count);
-        Assert.Equal(3, index.HitCount);
         var alpha = index.Find("alpha");
         Assert.Equal(1, index.GetHitEnd(alpha) - index.GetHitStart(alpha));
         Assert.Equal((0, 3), (index.GetHitDictionary(index.GetHitStart(alpha)), index.GetHitRank(index.GetHitStart(alpha))));
         var beta = index.Find("beta");
         Assert.Equal([(0, 2), (1, 1)], Enumerable.Range(index.GetHitStart(beta), 2).Select(h => (index.GetHitDictionary(h), index.GetHitRank(h))));
-        Assert.Throws<ArgumentNullException>(() => WordIndex.Build(null!));
     }
 
     [Fact]
@@ -44,7 +43,7 @@ public sealed class ZxcvbnDataTests
     {
         var pair = char.ConvertFromUtf32(0x1F3B5);
         string[] words = ["zeta", "b", string.Concat((char)0x4E2D, (char)0x6587), "ab", "a", pair, string.Concat((char)0x00F1, 'a'), string.Concat((char)0x0436), new string((char)0xFFFF, 3)];
-        var index = WordIndex.Build([words]);
+        var index = WordIndexBuilder.Build([words]);
         string[] sorted = [.. words.Order(StringComparer.Ordinal)];
         Assert.Equal(sorted, Enumerable.Range(0, index.Count).Select(index.GetWord));
         foreach (var word in words)
@@ -64,7 +63,7 @@ public sealed class ZxcvbnDataTests
     [Fact]
     internal void NarrowingAnEmptyIndexFindsNothing()
     {
-        var index = WordIndex.Build([]);
+        var index = WordIndexBuilder.Build([]);
         var range = index.All;
         Assert.True(range.IsEmpty);
         Assert.False(index.Narrow(ref range, 'a'));
@@ -74,11 +73,13 @@ public sealed class ZxcvbnDataTests
     }
 
     [Fact]
-    internal void WordIndexRejectsWhatItCannotStore()
+    internal void WordIndexFindsWordsOfTheLongestEncodedLength()
     {
-        Assert.Throws<ArgumentException>(() => WordIndex.Build([[new string((char)0x4E2D, 86)]]));
-        Assert.Throws<ArgumentException>(() => WordIndex.Build([.. Enumerable.Repeat<IReadOnlyList<string>>([], WordIndex.MaxDictionaries + 1)]));
-        Assert.Equal(1, WordIndex.Build([[new string((char)0x4E2D, 85)]]).Count);
+        var longest = new string((char)0x4E2D, WordIndex.MaxEncodedWordLength / 3);
+        var index = WordIndexBuilder.Build([[longest]]);
+        Assert.Equal(WordIndex.MaxEncodedWordLength, index.GetEncodedWord(0).Length);
+        Assert.Equal(0, index.Find(longest));
+        Assert.Equal(-1, index.Find(longest + longest[0]));
     }
 
     [Fact]
@@ -123,7 +124,7 @@ public sealed class ZxcvbnDataTests
     {
         var data = ZxcvbnData.Create(new ZxcvbnRawData(
             ["diceware-common", "passwords-common", "months-en", "chineseZodiac-zh", "commonWords-en"],
-            WordIndex.Build([["abacus"], ["password"], ["january"], ["rat"], ["the"]]),
+            WordIndexBuilder.Build([["abacus"], ["password"], ["january"], ["rat"], ["the"]]),
             []));
         Assert.Equal([true, false, false, false, false], Enumerable.Range(0, 5).Select(data.IsDiceware));
         Assert.Equal([false, false, true, true, false], Enumerable.Range(0, 5).Select(data.IsWordSequence));

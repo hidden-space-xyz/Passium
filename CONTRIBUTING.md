@@ -11,7 +11,6 @@ conventions live in [AGENTS.md](AGENTS.md) and the release pipeline in
 Passium/
 ├── src/Passium/                     Library: PasswordToolkit, its parameter and result types and Internal
 ├── src/Passium/Data/                Embedded zxcvbn dictionaries, verified by SHA-256
-├── src/Passium.DataBuilder/         Builder of the embedded data, not shipped
 ├── tests/Passium.UnitTests/         xUnit suite: strength, breach check, generator, internals and zxcvbn parity
 ├── tests/Passium.PerformanceTests/  BenchmarkDotNet measurements
 ├── scripts/                         Coverage gate, zxcvbn parity scripts and the reproducible data pipeline
@@ -60,9 +59,10 @@ measurement and generation with BenchmarkDotNet.
 
 ## Regenerating the embedded data
 
-`pwsh scripts/build-data.ps1` regenerates the embedded data byte for byte from the sources pinned by
-SHA-256 in [scripts/fetch-sources.ps1](scripts/fetch-sources.ps1), along with its digest and the parity vectors.
-Downloads and intermediate files go to `artifacts/`. When the data changes, update the figures in `README.md` and
+`pwsh scripts/build-data.ps1` regenerates the embedded data from the sources pinned by SHA-256 in
+[scripts/fetch-sources.ps1](scripts/fetch-sources.ps1), along with its digest and the parity vectors. Downloads go
+to `artifacts/`. The compressed bytes depend on the Brotli version of Node.js, so `zxcvbn.bin` is only rewritten
+when the data it holds changes. When that happens, update the figures in `README.md` and
 `THIRD-PARTY-NOTICES.md` in the same change.
 
 ## Pull requests
@@ -107,10 +107,10 @@ implementation:
 | `UserInputForms`       | Puts the user inputs in each of those forms                                             |
 | `Zxcvbn`               | The zxcvbn-ts port: word index, matchers and optimal-sequence search                    |
 | `Text`                 | Normalization, Latin diacritic folding and keyboard-layout transliteration              |
-| `Data`                 | The embedded resource container, its SHA-256 digests and the binary readers and writers |
+| `Data`                 | The embedded resource container, its SHA-256 digest and the binary reader               |
 | `PwnedPasswordsClient` | The Have I Been Pwned range client                                                      |
 | `PasswordGenerator`    | Random generation with rejection sampling                                               |
 | `SensitiveBuffer`      | Pinned memory that is zeroed after use                                                  |
 
-`src/Passium.DataBuilder` rebuilds the embedded dictionaries. It links the data-format sources from the library
-instead of referencing it, so both always read and write the same format.
+`scripts/parity/build-data.mjs` writes the embedded dictionaries in the format that `ZxcvbnDataFormat` and
+`DataContainer` read; change both sides together.
